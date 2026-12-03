@@ -21,14 +21,16 @@ export function Mark({ size = 20, className }: { size?: number; className?: stri
   );
 }
 
-/** The mark on its tile: solid ScoutIQ green, the top-right corner cut off — the app icon and favicon. */
+/** The ARIS emblem logo (`public/aris-logo.png`) with transparent background. */
 export function MarkTile({ size = 40, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 512 512" className={`shrink-0 ${className ?? ""}`} aria-hidden>
-      <path d={MARK_TILE} fill="#15803d" />
-      <path d={MARK_A} fill="#ffffff" />
-      <path d={MARK_DIAGONAL} stroke="#ffffff" strokeWidth="40" fill="none" />
-      <circle {...MARK_BALL} fill={MARK_GOLD} />
-    </svg>
+    <img
+      src="/aris-logo.png"
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden
+      className={`shrink-0 object-contain ${className ?? ""}`}
+    />
   );
 }
