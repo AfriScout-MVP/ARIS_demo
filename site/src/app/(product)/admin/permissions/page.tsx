@@ -209,7 +209,7 @@ function PermissionsView() {
       action={
         <Button variant="primary" onClick={() => setOpenGrant(true)}>
           <Plus size={16} />
-          {t("admin.accounts.create")}
+          {t("admin.permissions.title")}
         </Button>
       }
     >
@@ -257,10 +257,17 @@ function PermissionsView() {
                     <Td><Badge tone={m.status === "active" ? "pitch" : "red"}>{m.status}</Badge></Td>
                     <Td className="text-right">
                       {m.status === "active" && (
-                        <Button size="sm" variant="danger" onClick={() => void onRevoke(m.id)}>
-                          <Trash2 size={14} />
-                          {t("admin.accounts.deactivate")}
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void onRevoke(m.id)}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10 sm:h-9 sm:w-9"
+                            title={t("admin.teams.delete")}
+                            aria-label={t("admin.teams.delete")}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       )}
                     </Td>
                   </tr>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus } from "@/components/icons/glyphs";
+import { Pencil, Plus, RefreshCcw, Trash2 } from "@/components/icons/glyphs";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Dialog } from "@/components/admin/Dialog";
@@ -151,7 +151,7 @@ function LeaguesView() {
       action={
         <Button variant="primary" onClick={() => setDialog({ open: true })}>
           <Plus size={16} />
-          {t("admin.federations.create")}
+          {t("admin.leagues.title")}
         </Button>
       }
     >
@@ -209,14 +209,29 @@ function LeaguesView() {
                       <Badge tone={l.status === "active" ? "pitch" : "neutral"}>{l.status}</Badge>
                     </Td>
                     <Td className="text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => setDialog({ open: true, league: l })}>
-                          <Pencil size={14} />
-                          {t("admin.teams.edit")}
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => void toggleArchive(l)}>
-                          {l.status === "active" ? t("admin.accounts.deactivate") : t("admin.accounts.active")}
-                        </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setDialog({ open: true, league: l })}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-amber-500 transition-colors hover:bg-amber-500/10 sm:h-9 sm:w-9"
+                          title={t("admin.teams.edit")}
+                          aria-label={t("admin.teams.edit")}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleArchive(l)}
+                          className={
+                            l.status === "active"
+                              ? "inline-flex h-11 w-11 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10 sm:h-9 sm:w-9"
+                              : "inline-flex h-11 w-11 items-center justify-center rounded-lg text-green-600 transition-colors hover:bg-green-500/10 sm:h-9 sm:w-9"
+                          }
+                          title={l.status === "active" ? t("admin.teams.delete") : t("admin.accounts.active")}
+                          aria-label={l.status === "active" ? t("admin.teams.delete") : t("admin.accounts.active")}
+                        >
+                          {l.status === "active" ? <Trash2 className="h-4 w-4" /> : <RefreshCcw className="h-4 w-4" />}
+                        </button>
                       </div>
                     </Td>
                   </tr>

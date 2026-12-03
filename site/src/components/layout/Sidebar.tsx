@@ -42,13 +42,16 @@ export function Sidebar({
   const { user, signOut } = useDataset();
   const { locale } = useLocale();
   const { theme, toggle } = useTheme();
-  // the first entry of the first group stands alone above the groups, as "Dashboard" does in the admin
+  // Only pop "/" (Overview) above the groups; keep Administration and all other groups intact.
   const [topItem, groups] = useMemo(() => {
     const visible = navGroupsFor(user?.role);
     if (visible.length === 0) return [undefined, []] as const;
     const [first, ...rest] = visible;
-    const [top, ...firstRest] = first.items;
-    return [top, [{ ...first, items: firstRest }, ...rest].filter((g) => g.items.length > 0)] as const;
+    if (first.items[0]?.href === "/") {
+      const [top, ...firstRest] = first.items;
+      return [top, [{ ...first, items: firstRest }, ...rest].filter((g) => g.items.length > 0)] as const;
+    }
+    return [undefined, visible] as const;
   }, [user?.role]);
   // Only the groups the visitor has opened or closed by hand are stored; the
   // rest follow the page — a group is open while it holds the current route.
@@ -63,13 +66,13 @@ export function Sidebar({
         onClick={onCloseMobile}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-3 rounded-r-lg border-l-[3px] px-3 py-2.5 transition-colors",
+          "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all",
           active
-            ? "border-green-600 bg-green-600/[0.08] font-semibold text-chalk dark:border-green-500 dark:bg-green-500/[0.1]"
-            : "border-transparent text-chalk-faint hover:border-line-strong hover:bg-wash/[0.04] hover:text-chalk",
+            ? "border-l-4 border-green-600 font-semibold text-chalk dark:border-green-500"
+            : "text-chalk-faint hover:bg-green-600/10 hover:text-chalk dark:hover:bg-white/5",
         )}
       >
-        <item.icon className={cn("h-5 w-5 shrink-0 transition-colors", active && "text-green-700 dark:text-green-400")} />
+        <item.icon className="h-5 w-5 shrink-0" />
         <span className="min-w-0 flex-1 font-medium leading-snug">{t(item.labelKey)}</span>
       </Link>
     );
@@ -136,17 +139,19 @@ export function Sidebar({
                   aria-expanded={open}
                   onClick={() => setManual((prev) => ({ ...prev, [group.labelKey]: !open }))}
                   className={cn(
-                    "flex min-h-10 w-full items-center gap-2 px-3 py-2 transition-colors lg:min-h-0",
-                    hasActive ? "text-chalk" : "text-chalk-faint hover:text-chalk",
+                    "flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2 transition-colors lg:min-h-0",
+                    hasActive && open
+                      ? "border-green-600/30 bg-green-600/5 text-chalk"
+                      : "border-line bg-ink-2/60 text-chalk-faint hover:bg-ink-2 hover:text-chalk dark:bg-ink-3/60 dark:hover:bg-ink-3",
                   )}
                 >
-                  <span className="eyebrow flex-1 text-left !text-inherit">{t(group.labelKey)}</span>
-                  {hasActive && !open && <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-green-600 dark:bg-green-500" />}
+                  <span className="flex-1 text-left text-xs font-bold uppercase tracking-wider">{t(group.labelKey)}</span>
+                  {hasActive && !open && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-green-600 dark:bg-green-500" />}
                   <ChevronDown
                     className={cn("h-3.5 w-3.5 shrink-0 transition-transform", !open && "-rotate-90")}
                   />
                 </button>
-                {open && <div className="mt-0.5 space-y-0.5">{group.items.map(renderItem)}</div>}
+                {open && <div className="mt-1 space-y-1 pl-1">{group.items.map(renderItem)}</div>}
               </div>
             );
           })}

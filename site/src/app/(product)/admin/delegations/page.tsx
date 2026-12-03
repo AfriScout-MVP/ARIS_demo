@@ -200,7 +200,7 @@ function DelegationsView() {
       action={
         <Button variant="primary" onClick={() => setOpenGrant(true)}>
           <Plus size={16} />
-          {t("admin.federations.create")}
+          {t("admin.delegations.title")}
         </Button>
       }
     >
@@ -259,10 +259,17 @@ function DelegationsView() {
                     <Td><Badge tone={d.status === "active" ? "pitch" : "red"}>{d.status}</Badge></Td>
                     <Td className="text-right">
                       {d.status === "active" && (
-                        <Button size="sm" variant="danger" onClick={() => void onRevoke(d.id)}>
-                          <Trash2 size={14} />
-                          {t("admin.accounts.deactivate")}
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void onRevoke(d.id)}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10 sm:h-9 sm:w-9"
+                            title={t("admin.teams.delete")}
+                            aria-label={t("admin.teams.delete")}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       )}
                     </Td>
                   </tr>

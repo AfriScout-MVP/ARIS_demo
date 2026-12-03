@@ -173,29 +173,10 @@ html.dark {
   --bd-grid: rgba(148, 163, 184, 0.045);
 }
 
+/* ScoutIQ flat neutral surface backdrop (no glowing radial blobs or grid). */
 html::before,
 html::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-html::before {
-  background:
-    radial-gradient(ellipse 70% 55% at 12% -8%, var(--bd-red) 0%, transparent 70%),
-    radial-gradient(ellipse 55% 45% at 92% 0%, var(--bd-gold) 0%, transparent 70%),
-    radial-gradient(ellipse 90% 50% at 50% 112%, var(--bd-pitch) 0%, transparent 72%),
-    var(--bd-base);
-}
-html::after {
-  background-image:
-    linear-gradient(var(--bd-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bd-grid) 1px, transparent 1px);
-  background-size: 56px 56px;
-  background-position: -1px -1px;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 75%);
-  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 75%);
+  content: none;
 }
 @media print {
   html::before,
