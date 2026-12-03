@@ -62,9 +62,9 @@ federations.post("/", requireRole("admin"), async (c) => {
       agreementReference: z.string().trim().max(120).optional(),
     }),
   );
-  const country = await db.prepare("SELECT active FROM countries WHERE code = ?").bind(b.country).first<{ active: number }>();
+  const country = await db.prepare("SELECT is_active FROM countries WHERE code = ?").bind(b.country).first<{ is_active: number }>();
   if (!country) throw new ApiError(422, "unknown_country", "That country is not in the supported list");
-  if (country.active !== 1) throw new ApiError(422, "country_inactive", "That country is switched off; reactivate it first");
+  if (country.is_active !== 1) throw new ApiError(422, "country_inactive", "That country is switched off; reactivate it first");
   const clash = await db.prepare("SELECT country FROM federations WHERE country = ? OR code = ?").bind(b.country, b.code).first<{ country: string }>();
   if (clash) {
     throw clash.country === b.country

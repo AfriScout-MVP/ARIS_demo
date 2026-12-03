@@ -65,11 +65,11 @@ export function Sidebar({
         className={cn(
           "group flex items-center gap-3 rounded-r-lg border-l-[3px] px-3 py-2.5 transition-colors",
           active
-            ? "border-red-500 bg-red-500/[0.07] font-semibold text-chalk"
+            ? "border-green-600 bg-green-600/[0.08] font-semibold text-chalk dark:border-green-500 dark:bg-green-500/[0.1]"
             : "border-transparent text-chalk-faint hover:border-line-strong hover:bg-wash/[0.04] hover:text-chalk",
         )}
       >
-        <item.icon className={cn("h-5 w-5 shrink-0 transition-colors", active && "text-red-500")} />
+        <item.icon className={cn("h-5 w-5 shrink-0 transition-colors", active && "text-green-700 dark:text-green-400")} />
         <span className="min-w-0 flex-1 font-medium leading-snug">{t(item.labelKey)}</span>
       </Link>
     );
@@ -141,7 +141,7 @@ export function Sidebar({
                   )}
                 >
                   <span className="eyebrow flex-1 text-left !text-inherit">{t(group.labelKey)}</span>
-                  {hasActive && !open && <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-red-500" />}
+                  {hasActive && !open && <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-green-600 dark:bg-green-500" />}
                   <ChevronDown
                     className={cn("h-3.5 w-3.5 shrink-0 transition-transform", !open && "-rotate-90")}
                   />

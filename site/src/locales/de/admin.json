@@ -14,7 +14,20 @@
     "admin": "Superadministrator",
     "federation": "Verband",
     "referee": "Schiedsrichter",
-    "tagger": "Tagger"
+    "tagger": "Tagger",
+    "league": "Liga"
+  },
+  "leagues": {
+    "title": "Ligen",
+    "subtitle": "Liga-Organisationen innerhalb eines Nationalverbands registrieren."
+  },
+  "delegations": {
+    "title": "Delegationen",
+    "subtitle": "Wettbewerbsbezogene Ansetzungs- und Zahlungsbefugnisse erteilen oder widerrufen."
+  },
+  "permissions": {
+    "title": "Berechtigungen & Mitgliedschaften",
+    "subtitle": "Organisationsbezogene Mitgliedschaften, Rollenvorlagen und aktive Rechte."
   },
   "zones": {
     "UNAF": "Nordafrika",
@@ -140,7 +153,8 @@
       "admin": "Zugriff auf alle Länder und die gesamte Verwaltung.",
       "federation": "Ein Zugang eines nationalen Verbands, auf sein Land beschränkt.",
       "referee": "Der persönliche Bereich einer Schiedsrichterin oder eines Schiedsrichters: Ansetzungen, Verfügbarkeit, Zahlungen.",
-      "tagger": "Taggt Schiedsrichterentscheidungen eines Landes. Kein weiterer Zugriff auf das Produkt."
+      "tagger": "Taggt Schiedsrichterentscheidungen eines Landes. Kein weiterer Zugriff auf das Produkt.",
+      "league": "Liga-Mitarbeitende beschränkt auf delegierte Wettbewerbe."
     },
     "federation": "Verband",
     "chooseFederation": "Verband wählen …",
@@ -431,6 +445,12 @@
       "incident_update": "Vorfall geändert",
       "licence_add": "Lizenz hinzugefügt",
       "licence_delete": "Lizenz gelöscht",
+      "delegation_grant": "Delegation erteilt",
+      "delegation_revoke": "Delegation widerrufen",
+      "league_create": "Liga erstellt",
+      "league_update": "Liga aktualisiert",
+      "membership_grant": "Mitgliedschaft erteilt",
+      "membership_revoke": "Mitgliedschaft widerrufen",
       "match_positioning": "Schiedsrichterstellung erfasst",
       "official_create": "Schiedsrichter ins Register aufgenommen",
       "official_delete": "Schiedsrichter gelöscht",

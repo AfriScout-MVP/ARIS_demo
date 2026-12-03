@@ -24,7 +24,7 @@ export async function accountSql(a: NewAccount, password: string) {
   const federation = a.role === "federation" || a.role === "tagger" ? `(SELECT id FROM federations WHERE code = ${q(a.federation)} COLLATE NOCASE)` : "NULL";
   const official = a.role === "referee" ? q(a.official) : "NULL";
   return (
-    `INSERT INTO users (id, email, name, role, official_id, federation_id, locale, password_hash) ` +
+    `INSERT INTO users (id, email, full_name, role, official_id, federation_id, preferred_language, password_hash) ` +
     `VALUES (${q(crypto.randomUUID())}, ${q(a.email)}, ${q(a.name)}, ${q(a.role)}, ${official}, ${federation}, ${q(a.locale ?? "fr")}, ${q(await hashPassword(password))});`
   );
 }

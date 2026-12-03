@@ -109,7 +109,7 @@ describe("PATCH /competitions/:id", () => {
     expect((await patch(mar, "/competitions/mar-botola", { weight: -1 })).status).toBe(422);
     expect((await patch(mar, "/competitions/mar-botola", { tier: "continental" })).json.error.code).toBe("tier_country_mismatch");
     await patch(mar, "/competitions/mar-botola", { season: "2030/2031", countryCode: "EGY" });
-    expect(await sql("SELECT country_code, season FROM competitions WHERE id = 'mar-botola'").first()).toEqual({ country_code: "MAR", season: "2026/2027" });
+    expect(await sql("SELECT country AS country_code, season FROM competitions WHERE id = 'mar-botola'").first()).toEqual({ country_code: "MAR", season: "2026/2027" });
   });
 
   it("answers 404 across borders without changing anything, 401 and 403 otherwise", async () => {

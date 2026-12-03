@@ -218,7 +218,7 @@ export default function OverviewPage() {
             action={
               <Link
                 href="/calendar"
-                className="inline-flex items-center gap-1 text-xs text-chalk-dim hover:text-chalk max-sm:-my-3 max-sm:py-3"
+                className="inline-flex min-h-6 items-center gap-1 py-1 text-xs text-chalk-dim hover:text-chalk max-sm:-my-3 max-sm:py-3"
               >
                 {t("overview.openCalendar")}
                 <ArrowUpRight size={12} />
@@ -447,7 +447,7 @@ export default function OverviewPage() {
             title={t("overview.topReferees")}
             subtitle={t("overview.topRefereesSub")}
             action={
-              <Link href="/rankings" className="inline-flex items-center gap-1 text-xs text-chalk-dim hover:text-chalk max-sm:-my-3 max-sm:py-3">
+              <Link href="/rankings" className="inline-flex min-h-6 items-center gap-1 py-1 text-xs text-chalk-dim hover:text-chalk max-sm:-my-3 max-sm:py-3">
                 {t("overview.fullRanking")}
                 <ArrowUpRight size={12} />
               </Link>

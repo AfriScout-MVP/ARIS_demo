@@ -36,12 +36,12 @@ publicApi.get("/summary", async (c) => {
     db.prepare(
       `SELECT c.code, c.iso2, c.name, c.name_fr, c.name_es, c.name_de, c.flag_media_id, f.code AS fed_code, f.name AS fed_name
          FROM countries c LEFT JOIN federations f ON f.country = c.code
-        WHERE c.active = 1
+        WHERE c.is_active = 1
         ORDER BY c.name COLLATE NOCASE`,
     ),
     db.prepare(
-      `SELECT (SELECT COUNT(*) FROM countries WHERE active = 1) AS countries,
-              (SELECT COUNT(*) FROM officials o JOIN countries c ON c.code = o.country_code WHERE c.active = 1 AND o.status <> 'retired') AS officials,
+      `SELECT (SELECT COUNT(*) FROM countries WHERE is_active = 1) AS countries,
+              (SELECT COUNT(*) FROM officials o JOIN countries c ON c.code = o.country_code WHERE c.is_active = 1 AND o.status <> 'retired') AS officials,
               (SELECT COUNT(*) FROM competitions WHERE is_active = 1) AS competitions,
               (SELECT COUNT(*) FROM evaluation_criteria) AS criteria`,
     ),
@@ -53,9 +53,9 @@ publicApi.get("/summary", async (c) => {
             SELECT country_code AS cc, 'designationsPublished' AS kind FROM fixtures
              WHERE published_at IS NOT NULL AND published_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)
             UNION ALL
-            SELECT c.country_code, 'assessmentsFiled' FROM assessments a JOIN matches m ON m.id = a.match_id JOIN competitions c ON c.id = m.league_id
+            SELECT c.country, 'assessmentsFiled' FROM assessments a JOIN matches m ON m.id = a.match_id JOIN competitions c ON c.id = m.league_id
              WHERE a.state = 'filed' AND a.filed_at IS NOT NULL AND a.filed_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)
-          ) x JOIN countries co ON co.code = x.cc AND co.active = 1 JOIN federations f ON f.country = x.cc
+          ) x JOIN countries co ON co.code = x.cc AND co.is_active = 1 JOIN federations f ON f.country = x.cc
           GROUP BY x.cc, f.code, x.kind`,
       )
       .bind(since),
@@ -98,7 +98,7 @@ publicApi.get("/summary", async (c) => {
 /** Every country on the platform's list, supported or not: what the contact form offers. Geography only. */
 publicApi.get("/countries", async (c) => {
   const { results } = await c.env.DB.prepare(
-    "SELECT code, name, name_fr AS nameFr, name_es AS nameEs, name_de AS nameDe, active FROM countries ORDER BY name COLLATE NOCASE",
+    "SELECT code, name, name_fr AS nameFr, name_es AS nameEs, name_de AS nameDe, is_active AS active FROM countries ORDER BY name COLLATE NOCASE",
   ).all<{ code: string; name: string; nameFr: string; nameEs: string; nameDe: string; active: number }>();
   c.header("Cache-Control", "public, max-age=3600");
   return c.json({ countries: results.map((r) => ({ ...r, active: r.active === 1 })) });

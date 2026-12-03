@@ -13,7 +13,7 @@ describe("PATCH /auth/me", () => {
     }
     const res = await api("PATCH", "/api/v1/auth/me", { session, body: { name: "New Name", locale: "de" } });
     expect(res.json.user).toMatchObject({ name: "New Name", locale: "de" });
-    expect((await sql("SELECT locale FROM users WHERE id = ?", id).first<{ locale: string }>())!.locale).toBe("de");
+    expect((await sql("SELECT preferred_language AS locale FROM users WHERE id = ?", id).first<{ locale: string }>())!.locale).toBe("de");
     // the session survives (no token bump) and the change is audited
     expect((await api("GET", "/api/v1/auth/me", { session })).json.user.locale).toBe("de");
     const n = await sql("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'user.update_self' AND entity_id = ?", id).first<{ n: number }>();

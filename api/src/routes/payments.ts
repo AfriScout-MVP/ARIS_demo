@@ -3,12 +3,12 @@ import { z } from "zod";
 import type { AppEnv } from "../env";
 import { ApiError, forbidden, notFound, parseQuery, readJson, today, uuid } from "../lib/http";
 import { auditStmt } from "../lib/audit";
-import { assertCountry, assertReadOfficial, CONTINENTAL, countryFilter, isAdmin, isStaff } from "../lib/access";
+import { assertCapability, assertCountry, assertReadOfficial, CONTINENTAL, countryFilter, getActiveDelegation, isAdmin, isLeague, isStaff, isStaffOrLeague } from "../lib/access";
 import { localized } from "../lib/localized";
 import { notifyOfficialStmts, notifyStmts } from "../lib/notify";
 import { csvResponse } from "../lib/csv";
 import { commitMedia, readUpload } from "../lib/media";
-import { currentUser, staff } from "../middleware/auth";
+import { currentUser, staff, staffOrLeague } from "../middleware/auth";
 import { mediaUrl } from "../domain/mappers";
 import { assertFixtureLink } from "../domain/official-links";
 
@@ -110,7 +110,7 @@ feeScales.put("/", staff, async (c) => {
   }
 
   if (b.competitionId) {
-    const comp = await db.prepare("SELECT country_code AS countryCode FROM competitions WHERE id = ?").bind(b.competitionId).first<{ countryCode: string }>();
+    const comp = await db.prepare("SELECT country AS countryCode FROM competitions WHERE id = ?").bind(b.competitionId).first<{ countryCode: string }>();
     // a federation can only price its own country's competitions; a foreign or unknown id looks the same
     if (!comp || (user.role === "federation" && comp.countryCode !== country)) throw notFound("Competition");
     if (country && comp.countryCode !== country) throw new ApiError(422, "competition_mismatch", "That competition belongs to another federation");
@@ -182,7 +182,7 @@ feeScales.delete("/:id", staff, async (c) => {
  * alongside as `officialCountryCode`, and the official always sees their own lines.
  * ------------------------------------------------------------------ */
 
-const COLUMNS = `p.id, p.fixture_id AS fixtureId, p.role, p.official_id AS officialId, o.name AS officialName, f.country_code AS countryCode, o.country_code AS officialCountryCode,
+const COLUMNS = `p.id, p.fixture_id AS fixtureId, p.role, p.official_id AS officialId, o.full_name AS officialName, f.country_code AS countryCode, o.country_code AS officialCountryCode,
   p.base, p.transport, p.lodging, p.meals, p.bonus, p.deduction, p.total, p.currency, p.status,
   p.presence_confirmed AS presenceConfirmed, p.match_validated AS matchValidated, p.expenses_verified AS expensesVerified,
   p.validated_at AS validatedAt, p.paid_at AS paidAt, p.payment_ref AS paymentRef, p.contest_note AS contestNote, p.created_at AS createdAt,
@@ -212,12 +212,20 @@ interface PaymentRow {
 const netOf = (r: { total: unknown; correctionTotal: unknown; advanceDeduction: unknown }) =>
   Number(r.total) + Number(r.correctionTotal ?? 0) - Number(r.advanceDeduction ?? 0);
 
-/** Loads a payment the caller may see: staff of the paying country (404 otherwise), a referee their own. */
+/** Loads a payment the caller may see: staff of the paying country/league (404 otherwise), a referee their own. */
 async function loadPayment(db: D1Database, user: ReturnType<typeof currentUser>, id: string) {
-  const row = await db.prepare(`SELECT ${COLUMNS} ${FROM} WHERE p.id = ?`).bind(id).first<PaymentRow & Record<string, unknown>>();
+  const row = await db
+    .prepare(`SELECT ${COLUMNS}, p.payer_type AS payerType, p.payer_id AS payerId, p.prepared_by AS preparedBy ${FROM} WHERE p.id = ?`)
+    .bind(id)
+    .first<PaymentRow & Record<string, unknown> & { payerType: string | null; payerId: string | null; preparedBy: string | null }>();
   if (!row) throw notFound("Payment");
-  if (isStaff(user)) assertCountry(user, row.countryCode, "Payment");
-  else if (!user.officialId || user.officialId !== row.officialId) throw notFound("Payment");
+  if (isLeague(user)) {
+    if (row.payerType !== "league" || row.payerId !== user.leagueId) throw notFound("Payment");
+  } else if (isStaff(user)) {
+    assertCountry(user, row.countryCode, "Payment");
+  } else if (!user.officialId || user.officialId !== row.officialId) {
+    throw notFound("Payment");
+  }
   return row;
 }
 
@@ -255,7 +263,12 @@ payments.get("/", async (c) => {
   const q = parseQuery(c, listQuery);
   const where: string[] = [];
   const args: (string | number)[] = [];
-  if (isStaff(user)) {
+  if (isLeague(user)) {
+    if (!user.leagueId) throw forbidden();
+    where.push("p.payer_type = 'league' AND p.payer_id = ?");
+    args.push(user.leagueId);
+    if (q.officialId) (where.push("p.official_id = ?"), args.push(q.officialId));
+  } else if (isStaff(user)) {
     const scope = countryFilter(user, "f.country_code");
     where.push(scope.sql);
     args.push(...scope.params);
@@ -324,22 +337,49 @@ function inForceOn(rows: ScaleRow[], date: string) {
 // There is no exchange rate in ARIS, so a scale written in another currency (a platform default in XOF for a
 // federation paid in MAD, say) is never used: copying its number across would pay the wrong amount. Those roles
 // are reported in `currencyMismatch` and stay without a line until a scale in the right currency exists.
-payments.post("/generate", staff, async (c) => {
+payments.post("/generate", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const { fixtureId } = await readJson(c, generateSchema);
   const db = c.env.DB;
   const fixture = await db
     .prepare(
-      `SELECT f.id, f.country_code AS countryCode, f.designation_status AS status, f.status AS fixtureStatus, f.date, c.tier, c.id AS competitionId,
+      `SELECT f.id, f.country_code AS countryCode, f.designation_status AS status, f.status AS fixtureStatus, f.date,
+              f.payer_type AS fixturePayerType, f.payer_id AS fixturePayerId, c.tier, c.id AS competitionId,
               fe.id AS federationId, co.currency AS countryCurrency
          FROM fixtures f JOIN competitions c ON c.id = f.competition_id
          LEFT JOIN federations fe ON fe.country = f.country_code LEFT JOIN countries co ON co.code = f.country_code
         WHERE f.id = ?`,
     )
     .bind(fixtureId)
-    .first<{ id: string; countryCode: string; status: string; fixtureStatus: string; date: string; tier: string; competitionId: string; federationId: string | null; countryCurrency: string | null }>();
+    .first<{
+      id: string;
+      countryCode: string;
+      status: string;
+      fixtureStatus: string;
+      date: string;
+      fixturePayerType: string | null;
+      fixturePayerId: string | null;
+      tier: string;
+      competitionId: string;
+      federationId: string | null;
+      countryCurrency: string | null;
+    }>();
   if (!fixture) throw notFound("Fixture");
-  assertCountry(user, fixture.countryCode, "Fixture");
+  let payerType: string | null = fixture.fixturePayerType ?? (fixture.federationId ? "federation" : null);
+  let payerId: string | null = fixture.fixturePayerId ?? fixture.federationId ?? null;
+  if (isLeague(user)) {
+    assertCapability(user, "payments.prepare");
+    if (!user.leagueId) throw forbidden();
+    const del = await getActiveDelegation(db, user.leagueId, fixture.competitionId, "payments.prepare", fixture.date);
+    if (!del) throw notFound("Fixture");
+    payerType = fixture.fixturePayerType ?? del.payerType;
+    payerId = fixture.fixturePayerId ?? del.payerId;
+    if (payerType !== "league" || payerId !== user.leagueId) {
+      throw forbidden("This fixture is not payable by your league");
+    }
+  } else {
+    assertCountry(user, fixture.countryCode, "Fixture");
+  }
   // a cancelled match is worked by nobody: nothing is owed for it
   if (fixture.fixtureStatus === "cancelled") throw new ApiError(409, "fixture_cancelled", "This match was cancelled; no amounts are due for it");
   if (fixture.status !== "validated" && fixture.status !== "published") {
@@ -393,17 +433,18 @@ payments.post("/generate", staff, async (c) => {
     stmts.push(
       db
         .prepare(
-          `INSERT INTO payments (id, fixture_id, role, official_id, base, transport, lodging, meals, currency)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO payments (id, fixture_id, role, official_id, base, transport, lodging, meals, currency, payer_type, payer_id, prepared_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (fixture_id, role) DO UPDATE SET
              id = excluded.id, official_id = excluded.official_id, base = excluded.base, transport = excluded.transport,
              lodging = excluded.lodging, meals = excluded.meals, currency = excluded.currency, bonus = 0, deduction = 0,
              status = 'due', presence_confirmed = 0, match_validated = 0, expenses_verified = 0, validated_by = NULL,
              validated_at = NULL, paid_at = NULL, payment_ref = NULL, contest_note = NULL,
+             payer_type = excluded.payer_type, payer_id = excluded.payer_id, prepared_by = excluded.prepared_by,
              created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
            WHERE payments.status = 'cancelled' AND payments.official_id <> excluded.official_id`,
         )
-        .bind(uuid(), fixtureId, slot.role, slot.official_id, best.amount, best.transport, best.lodging, best.meals, currency ?? best.currency),
+        .bind(uuid(), fixtureId, slot.role, slot.official_id, best.amount, best.transport, best.lodging, best.meals, currency ?? best.currency, payerType, payerId, user.id),
     );
   }
   const lines = stmts.length;
@@ -428,7 +469,7 @@ payments.get("/:id", async (c) => {
       .bind(row.id),
     db
       .prepare(
-        `SELECT pc.id, pc.delta, pc.reason, pc.created_at AS createdAt, u.name AS createdBy
+        `SELECT pc.id, pc.delta, pc.reason, pc.created_at AS createdAt, u.full_name AS createdBy
            FROM payment_corrections pc LEFT JOIN users u ON u.id = pc.created_by WHERE pc.payment_id = ? ORDER BY pc.created_at, pc.id`,
       )
       .bind(row.id),
@@ -569,11 +610,15 @@ payments.patch("/:id", staff, async (c) => {
   return c.json({ payment: asBool(await loadPayment(db, user, id)) });
 });
 
-payments.post("/:id/validate", staff, async (c) => {
+payments.post("/:id/validate", staffOrLeague, async (c) => {
   const user = currentUser(c);
+  if (isLeague(user)) assertCapability(user, "payments.approve");
   const id = c.req.param("id");
   const db = c.env.DB;
   const p = await loadPayment(db, user, id);
+  if (isLeague(user) && user.activeWorkspace?.template === "finance_approver" && p.preparedBy === user.id) {
+    throw forbidden("Independent approval required: the preparer cannot approve this payment");
+  }
   if (p.status === "validated") return c.json({ payment: asBool(p) });
   if (p.status !== "due") throw new ApiError(409, "bad_state", `A ${p.status} payment cannot be validated`);
   const missing = [
@@ -593,12 +638,16 @@ payments.post("/:id/validate", staff, async (c) => {
 
 const paySchema = z.object({ reference: z.string().min(3).max(80) });
 
-payments.post("/:id/pay", staff, async (c) => {
+payments.post("/:id/pay", staffOrLeague, async (c) => {
   const user = currentUser(c);
+  if (isLeague(user)) assertCapability(user, "payments.approve");
   const id = c.req.param("id");
   const { reference } = await readJson(c, paySchema);
   const db = c.env.DB;
   const p = await loadPayment(db, user, id);
+  if (isLeague(user) && user.activeWorkspace?.template === "finance_approver" && p.preparedBy === user.id) {
+    throw forbidden("Independent approval required: the preparer cannot settle this payment");
+  }
   if (p.status === "paid") return c.json({ payment: asBool(p) });
   // Only a validated line can be paid; "validated" already implies the three checks (and the database insists on them too).
   if (p.status !== "validated") throw new ApiError(409, "not_validated", "Only a validated payment can be marked as paid");
@@ -695,7 +744,7 @@ advances.get("/", async (c) => {
   }
   if (q.status) (where.push("a.status = ?"), args.push(q.status));
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.official_id AS officialId, o.name AS officialName, o.country_code AS countryCode, a.fixture_id AS fixtureId, a.amount, a.currency, a.justification, a.status,
+    `SELECT a.id, a.official_id AS officialId, o.full_name AS officialName, o.country_code AS countryCode, a.fixture_id AS fixtureId, a.amount, a.currency, a.justification, a.status,
             a.requested_at AS requestedAt, a.decided_at AS decidedAt, a.payment_id AS paymentId
 
        ${ADVANCE_FROM} WHERE ${where.join(" AND ")} ORDER BY a.requested_at DESC LIMIT 200`,

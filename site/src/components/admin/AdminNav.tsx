@@ -9,11 +9,15 @@ import { cn } from "@/lib/utils";
 interface Section {
   href: string;
   label: TKey;
-  roles: Array<"admin" | "federation">;
+  roles: Array<"admin" | "federation" | "league">;
 }
 
 const SECTIONS: Section[] = [
+  { href: "/admin", label: "nav.overview", roles: ["admin", "federation"] },
   { href: "/admin/accounts", label: "admin.nav.accounts", roles: ["admin", "federation"] },
+  { href: "/admin/leagues", label: "nav.adminLeagues", roles: ["admin", "federation"] },
+  { href: "/admin/delegations", label: "nav.adminDelegations", roles: ["admin", "federation"] },
+  { href: "/admin/permissions", label: "nav.adminPermissions", roles: ["admin", "federation", "league"] },
   { href: "/admin/partnerships", label: "admin.nav.partnerships", roles: ["admin"] },
   { href: "/admin/federations", label: "admin.nav.federations", roles: ["admin"] },
   { href: "/admin/countries", label: "admin.nav.countries", roles: ["admin"] },
@@ -29,7 +33,7 @@ export function AdminNav() {
   const pathname = usePathname() ?? "";
   const actor = useActor();
   const role = actor?.role;
-  if (role !== "admin" && role !== "federation") return null;
+  if (role !== "admin" && role !== "federation" && role !== "league") return null;
 
   return (
     <nav aria-label={t("admin.nav.label")} className="scroll-x -mx-4 mb-5 px-4 lg:mx-0 lg:px-0">
@@ -43,7 +47,7 @@ export function AdminNav() {
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
-                  current ? "border-red-600 text-chalk" : "border-transparent text-chalk-faint hover:text-chalk",
+                  current ? "border-green-600 text-chalk dark:border-green-500" : "border-transparent text-chalk-faint hover:text-chalk",
                 )}
               >
                 {t(s.label)}

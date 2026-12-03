@@ -55,9 +55,17 @@ export interface OutboxMessage {
   country: string | null;
 }
 
+export interface OutboxProviderHealth {
+  emailConfigured: boolean;
+  resendConfigured: boolean;
+  webhookConfigured: boolean;
+  fromConfigured: boolean;
+}
+
 export interface OutboxPage {
   messages: OutboxMessage[];
   counts: Record<OutboxStatus, number>;
+  provider?: OutboxProviderHealth;
   nextCursor: number | null;
 }
 

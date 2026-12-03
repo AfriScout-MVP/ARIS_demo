@@ -149,14 +149,14 @@ meSelf.get("/convocations/:fixtureId", async (c) => {
   if (fixture.designationStatus !== "published") throw new ApiError(409, "not_published", "The convocation is issued once the federation publishes the crew");
   const ids = [...new Set(fixture.crew.filter((s) => s.officialId && s.state !== "declined").map((s) => s.officialId!))];
   const [people, meta, me] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT id, name FROM officials WHERE id IN (${ids.map(() => "?").join(", ")})`).bind(...ids),
+    db.prepare(`SELECT id, full_name AS name FROM officials WHERE id IN (${ids.map(() => "?").join(", ")})`).bind(...ids),
     db
       .prepare(
         `SELECT co.name AS competition, co.season, f.published_at AS publishedAt, fe.name AS federationName, fe.code AS federationCode
            FROM fixtures f JOIN competitions co ON co.id = f.competition_id LEFT JOIN federations fe ON fe.country = f.country_code WHERE f.id = ?`,
       )
       .bind(fixture.id),
-    db.prepare("SELECT name, matricule, licence_no AS licenceNo FROM officials WHERE id = ?").bind(user.officialId),
+    db.prepare("SELECT full_name AS name, matricule, licence_number AS licenceNo FROM officials WHERE id = ?").bind(user.officialId),
   ]);
   const names = new Map((people.results as Array<{ id: string; name: string }>).map((p) => [p.id, p.name]));
   const m = meta.results[0] as { competition: string; season: string | null; publishedAt: string | null; federationName: string | null; federationCode: string | null };
@@ -218,7 +218,7 @@ meSelf.get("/payments/:id/slip", async (c) => {
               p.paid_at AS paidAt, p.payment_ref AS paymentRef, f.id AS fixtureId, f.country_code AS countryCode, f.kickoff_at AS kickoffAt,
               ht.name AS home, aw.name AS away, co.name AS competition, co.season, st.name AS venue, COALESCE(st.city, ht.city) AS city,
               COALESCE(sc.timezone, fc.timezone, hc.timezone, 'UTC') AS tz,
-              o.name AS officialName, o.matricule, o.licence_no AS licenceNo, fe.name AS federationName, fe.code AS federationCode
+              o.full_name AS officialName, o.matricule, o.licence_number AS licenceNo, fe.name AS federationName, fe.code AS federationCode
          FROM payments p
          JOIN officials o ON o.id = p.official_id
          JOIN fixtures f ON f.id = p.fixture_id
@@ -256,7 +256,7 @@ meSelf.delete("/advances/:id", async (c) => {
   const id = c.req.param("id");
   const db = c.env.DB;
   const row = await db
-    .prepare("SELECT a.official_id AS officialId, a.status, a.amount, a.currency, a.justification, o.name, o.country_code AS countryCode FROM advances a JOIN officials o ON o.id = a.official_id WHERE a.id = ?")
+    .prepare("SELECT a.official_id AS officialId, a.status, a.amount, a.currency, a.justification, o.full_name AS name, o.country_code AS countryCode FROM advances a JOIN officials o ON o.id = a.official_id WHERE a.id = ?")
     .bind(id)
     .first<{ officialId: string; status: string; amount: number; currency: string; justification: string; name: string; countryCode: string }>();
   if (!row || row.officialId !== user.officialId) throw notFound("Advance");
@@ -296,7 +296,7 @@ interface AssessmentRef {
 async function loadDiscussed(db: D1Database, user: AuthUser, id: string) {
   const row = await db
     .prepare(
-      `SELECT a.id, a.referee_id AS refereeId, o.name AS refereeName, a.state, a.published, a.overall, c.country_code AS countryCode
+      `SELECT a.id, a.referee_id AS refereeId, o.full_name AS refereeName, a.state, a.published, a.overall, c.country AS countryCode
          FROM assessments a JOIN matches m ON m.id = a.match_id LEFT JOIN competitions c ON c.id = m.league_id JOIN officials o ON o.id = a.referee_id
         WHERE a.id = ?`,
     )
@@ -311,7 +311,7 @@ async function loadDiscussed(db: D1Database, user: AuthUser, id: string) {
   return row;
 }
 
-const COMMENT_COLS = "k.id, k.kind, k.body, k.author_role AS authorRole, u.name AS authorName, k.created_at AS createdAt";
+const COMMENT_COLS = "k.id, k.kind, k.body, k.author_role AS authorRole, u.full_name AS authorName, k.created_at AS createdAt";
 
 /** none: never contested; open: the latest contest has no answer after it; answered. */
 function contestState(comments: Array<{ kind: string }>) {
@@ -375,9 +375,9 @@ assessmentComments.post("/:id/comments", async (c) => {
 assessmentInbox.get("/", staff, async (c) => {
   const user = currentUser(c);
   const q = parseQuery(c, z.object({ status: z.enum(["awaiting", "all"]).default("awaiting") }));
-  const scope = countryFilter(user, "c.country_code");
+  const scope = countryFilter(user, "c.country");
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id AS assessmentId, a.match_id AS matchId, a.referee_id AS refereeId, o.name AS refereeName, c.country_code AS countryCode, a.overall,
+    `SELECT a.id AS assessmentId, a.match_id AS matchId, a.referee_id AS refereeId, o.full_name AS refereeName, c.country AS countryCode, a.overall,
             x.kind AS lastKind, x.body AS lastBody, x.created_at AS lastAt,
             EXISTS (SELECT 1 FROM assessment_comments k WHERE k.assessment_id = a.id AND k.kind = 'contest') AS contested
        FROM assessments a
@@ -399,7 +399,7 @@ assessmentInbox.get("/", staff, async (c) => {
 
 async function loadCaseFor(db: D1Database, user: AuthUser, id: string) {
   const row = await db
-    .prepare("SELECT c.id, c.official_id AS officialId, c.status, o.name AS officialName, o.country_code AS countryCode FROM disciplinary_cases c JOIN officials o ON o.id = c.official_id WHERE c.id = ?")
+    .prepare("SELECT c.id, c.official_id AS officialId, c.status, o.full_name AS officialName, o.country_code AS countryCode FROM disciplinary_cases c JOIN officials o ON o.id = c.official_id WHERE c.id = ?")
     .bind(id)
     .first<{ id: string; officialId: string; status: string; officialName: string; countryCode: string }>();
   if (!row) throw notFound("Case");
@@ -413,7 +413,7 @@ caseDefence.get("/:id/defence", async (c) => {
   const db = c.env.DB;
   const row = await loadCaseFor(db, user, c.req.param("id"));
   const defence = await db
-    .prepare("SELECT d.statement, d.filed_at AS filedAt, d.updated_at AS updatedAt, u.name AS filedBy FROM case_defences d LEFT JOIN users u ON u.id = d.filed_by WHERE d.case_id = ?")
+    .prepare("SELECT d.statement, d.filed_at AS filedAt, d.updated_at AS updatedAt, u.full_name AS filedBy FROM case_defences d LEFT JOIN users u ON u.id = d.filed_by WHERE d.case_id = ?")
     .bind(row.id)
     .first();
   return c.json({ defence: defence ?? null });

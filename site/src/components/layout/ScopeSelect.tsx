@@ -77,7 +77,7 @@ export function ScopeSelect() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-field bg-ink-2 px-3 text-sm text-chalk transition-colors hover:border-red-500/50 sm:w-auto sm:max-w-[280px]"
+        className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] border border-field bg-ink-2 px-3 text-sm text-chalk transition-colors hover:border-green-600/50 sm:w-auto sm:max-w-[280px]"
       >
         <Globe2 size={14} className="shrink-0 text-chalk-faint" />
         <span className="flex min-w-0 items-center gap-1.5 truncate">{label}</span>
@@ -169,7 +169,7 @@ function Option({
       onClick={onSelect}
       className={cn(
         "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm transition-colors",
-        selected ? "text-chalk" : "text-chalk-dim hover:bg-red-500/10 hover:text-chalk",
+        selected ? "text-chalk" : "text-chalk-dim hover:bg-green-600/10 hover:text-chalk",
       )}
     >
       <span className="flex min-w-0 items-center gap-1.5 truncate">{label}</span>

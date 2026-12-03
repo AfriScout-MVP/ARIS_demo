@@ -30,5 +30,6 @@
   "factorNeutral": "Neutralitätsprüfung",
   "factorForm": "Aktueller Formtrend",
   "evaluatedCount": "{n} einsetzbare Offizielle bewertet",
-  "neutralPassed": "Bestanden"
+  "neutralPassed": "Bestanden",
+  "provenanceNote": "Deterministische Bewertung: Reisezeit und bisherige Begegnungen nutzen Zonen-Heuristiken, sofern keine verifizierten Koordinaten und Spielhistorien vorliegen."
 }

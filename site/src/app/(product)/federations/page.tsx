@@ -231,7 +231,7 @@ function FederationsView() {
               </Button>
             }
           />
-          <ul className="max-h-[320px] space-y-1.5 overflow-y-auto">
+          <ul tabIndex={0} className="max-h-[320px] space-y-1.5 overflow-y-auto">
             {competitions
               .filter((c) => zoneFilter === "all" || countryByCode.get(c.countryCode)?.zone === zoneFilter || c.countryCode === "CAF")
               .map((comp) => (

@@ -30,65 +30,65 @@
 */
 
 :root {
-  --ink-0: #f4f8f2; /* african-sage        page            */
-  --ink-1: #ecf4e9; /* african-eucalyptus  rail, top bar   */
-  --ink-2: #ffffff; /* african-mist        cards           */
-  --ink-3: #ecf4e9; /* eucalyptus          inset tiles     */
-  --ink-4: #e2efdc; /* african-leaf        controls        */
+  --ink-0: #f3f6f4; /* Main canvas (ScoutIQ --bg-primary) */
+  --ink-1: #e9eeea; /* Subtle container / rail (ScoutIQ --bg-tertiary) */
+  --ink-2: #ffffff; /* Card surface (ScoutIQ --bg-secondary) */
+  --ink-3: #e9eeea; /* Inset tiles */
+  --ink-4: #dfe7e1; /* Hover / controls (ScoutIQ --bg-hover) */
 
-  --line: #c4d9bb; /* african-moss        borders         */
-  --line-strong: #a3c498; /* moss, one step darker (hover)  */
-  --field: #c4d9bb; /* control borders                     */
+  --line: #cfdad3; /* Hairline border (ScoutIQ --border-color) */
+  --line-strong: #6dba85; /* Active green border (ScoutIQ --border-hover) */
+  --field: #cfdad3; /* Control borders */
 
-  --chalk: #0f3d22; /* african-forest      titles, values  */
-  --chalk-dim: #166534; /* african-fern        labels          */
-  --chalk-faint: #2c6e47; /* african-olive, deepened to 5.3:1 on tints */
+  --chalk: #0f1f17; /* Deep green-black (ScoutIQ --text-primary) */
+  --chalk-dim: #2b4034; /* Body-muted (ScoutIQ --text-secondary) */
+  --chalk-faint: #4f6357; /* Captions (ScoutIQ --text-tertiary) */
 
-  --wash: #0f3d22; /* the colour a hover / overlay wash is drawn in */
+  --wash: #0f1f17; /* Hover / overlay wash */
 
-  --pitch: #14723a; /* green-700, deepened: 5.2:1 on its own tint */
-  --pitch-soft: #16a34a; /* green-600 */
-  --pitch-deep: #166534; /* green-800 */
+  --pitch: #15803d; /* Primary green (ScoutIQ --accent-primary) */
+  --pitch-soft: #16a34a; /* Light green (ScoutIQ --accent-secondary) */
+  --pitch-deep: #166534; /* Deep green */
   --on-pitch: #ffffff;
 
-  --amber: #a64b08; /* amber-700, deepened: amber-600 is 2.9:1 on its tint */
+  --amber: #a64b08;
   --gold: #b88a0d; /* african-gold */
   --gold-soft: #7c5c08;
-  --card-red: #b91c1c; /* red-700: 5.5:1 on its tint */
+  --card-red: #b91c1c;
   --terracotta: #b34a2d; /* african-terracotta */
-  --var: #1d4ed8; /* blue-700 */
+  --var: #1d4ed8;
 
   color-scheme: light;
 }
 
 html.dark {
-  --ink-0: #020617; /* dark-300 */
-  --ink-1: #0f172a; /* dark-200 */
-  --ink-2: #0f172a; /* dark-200 */
-  --ink-3: #1e293b; /* dark-100 */
-  --ink-4: #334155; /* slate-700 */
+  --ink-0: #02060d; /* Dark canvas (ScoutIQ --bg-primary) */
+  --ink-1: #0f172a; /* Dark rail */
+  --ink-2: #1e293b; /* Card surface (ScoutIQ --bg-secondary) */
+  --ink-3: #1e293b;
+  --ink-4: #334155; /* Subtle container / hover (ScoutIQ --bg-tertiary) */
 
-  --line: #1f2937; /* gray-800 */
-  --line-strong: #374151; /* gray-700 */
-  --field: #374151;
+  --line: #334155; /* Dark border (ScoutIQ --border-color) */
+  --line-strong: #475569; /* Hover border (ScoutIQ --border-hover) */
+  --field: #334155;
 
-  --chalk: #ffffff;
-  --chalk-dim: #d1d5db; /* gray-300 */
-  --chalk-faint: #9ca3af; /* gray-400 */
+  --chalk: #f8fafc; /* Primary text */
+  --chalk-dim: #cbd5e1; /* Secondary text */
+  --chalk-faint: #94a3b8; /* Tertiary text */
 
   --wash: #ffffff;
 
-  --pitch: #22c55e; /* green-500 — african-fern in dark */
-  --pitch-soft: #4ade80; /* green-400 */
-  --pitch-deep: #15803d; /* green-700 */
+  --pitch: #22c55e; /* Primary green (ScoutIQ dark --accent-primary) */
+  --pitch-soft: #4ade80; /* Secondary green (ScoutIQ dark --accent-secondary) */
+  --pitch-deep: #15803d;
   --on-pitch: #04140c;
 
-  --amber: #fbbf24; /* amber-400 */
+  --amber: #fbbf24;
   --gold: #b88a0d;
   --gold-soft: #eab84c;
-  --card-red: #f87171; /* red-400 */
+  --card-red: #f87171;
   --terracotta: #b34a2d;
-  --var: #60a5fa; /* blue-400 */
+  --var: #60a5fa;
 
   color-scheme: dark;
 }
@@ -159,17 +159,17 @@ body {
    a fine pitch grid that fades out down the page. The surfaces above it stay
    solid, so contrast is the same as on a flat page. */
 :root {
-  --bd-base: linear-gradient(180deg, #f8fbf6 0%, #f2f7ef 45%, #ebf3e7 100%);
-  --bd-red: rgba(220, 38, 38, 0.075);
-  --bd-gold: rgba(234, 179, 8, 0.11);
+  --bd-base: linear-gradient(180deg, #f3f6f4 0%, #eff4f0 45%, #e9eeea 100%);
+  --bd-red: rgba(21, 128, 61, 0.08);
+  --bd-gold: rgba(184, 138, 13, 0.09);
   --bd-pitch: rgba(22, 163, 74, 0.1);
-  --bd-grid: rgba(15, 61, 34, 0.05);
+  --bd-grid: rgba(15, 31, 23, 0.045);
 }
 html.dark {
-  --bd-base: linear-gradient(180deg, #060912 0%, #050810 40%, #061018 100%);
-  --bd-red: rgba(220, 38, 38, 0.16);
-  --bd-gold: rgba(251, 191, 36, 0.05);
-  --bd-pitch: rgba(34, 197, 94, 0.075);
+  --bd-base: linear-gradient(180deg, #02060d 0%, #020617 40%, #061018 100%);
+  --bd-red: rgba(34, 197, 94, 0.14);
+  --bd-gold: rgba(184, 138, 13, 0.05);
+  --bd-pitch: rgba(34, 197, 94, 0.08);
   --bd-grid: rgba(148, 163, 184, 0.045);
 }
 
@@ -247,26 +247,26 @@ code,
   display: none;
 }
 
-/* A section rule — red lead-in, like the admin's active nav marker. */
+/* A section rule — ScoutIQ green lead-in. */
 .chalk-rule {
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(239, 68, 68, 0.7) 0,
-    rgba(239, 68, 68, 0.7) 28px,
+    rgba(22, 163, 74, 0.7) 0,
+    rgba(22, 163, 74, 0.7) 28px,
     var(--line) 28px,
     var(--line) 100%
   );
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid rgba(239, 68, 68, 0.55);
+  outline: 2px solid rgba(22, 163, 74, 0.55);
   outline-offset: 2px;
   border-radius: 8px;
 }
 
 ::selection {
-  background: rgba(239, 68, 68, 0.85);
+  background: rgba(22, 163, 74, 0.85);
   color: #ffffff;
 }
 
@@ -512,12 +512,12 @@ button:not(:disabled):active,
   to { transform: translateY(-50%); }
 }
 
-/* The accent line of a headline: one solid brand red, a step lighter on the dark page. */
+/* The accent line of a headline: ScoutIQ green, a step lighter on the dark page. */
 .text-accent {
-  color: #dc2626;
+  color: #15803d;
 }
 html.dark .text-accent {
-  color: #ef4444;
+  color: #22c55e;
 }
 
 /* A card lit from wherever the pointer is (--mx / --my set by the Spotlight wrapper). */
@@ -533,7 +533,7 @@ html.dark .text-accent {
   border-radius: inherit;
   opacity: 0;
   transition: opacity 0.3s ease;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(239 68 68 / 0.13), transparent 60%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(22 163 74 / 0.13), transparent 60%);
 }
 .spotlight:hover::after {
   opacity: 1;

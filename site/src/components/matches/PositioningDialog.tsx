@@ -46,6 +46,46 @@ export function PositioningDialog({ match, title, onClose, onDone }: { match: Ma
   };
   const msg = (f: PositioningField) => fieldMessage(t, errors, {}, f);
 
+  async function importFile(file: File | undefined) {
+    if (!file) return;
+    const text = await file.text();
+    const lines: string[] = [];
+    const trimmed = text.trim();
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.heatPoints ?? parsed.points ?? []);
+        for (const p of arr) {
+          if (p && typeof p.x === "number" && typeof p.y === "number") {
+            const intensity = typeof p.intensity === "number" ? p.intensity : 0.7;
+            if (p.x >= 0 && p.x <= 105 && p.y >= 0 && p.y <= 68 && intensity >= 0 && intensity <= 1) {
+              lines.push(`${p.x}, ${p.y}, ${intensity}`);
+            }
+          }
+        }
+      } catch {
+        toast.push("error", t("positioning.form.errors.lines"));
+        return;
+      }
+    } else {
+      for (const raw of trimmed.split(/\r?\n/)) {
+        const parts = raw.split(",").map((s) => Number(s.trim()));
+        if (parts.length >= 2 && parts.every((n) => Number.isFinite(n))) {
+          const [x, y, intensity = 0.7] = parts;
+          if (x >= 0 && x <= 105 && y >= 0 && y <= 68 && intensity >= 0 && intensity <= 1) {
+            lines.push(`${x}, ${y}, ${intensity}`);
+          }
+        }
+      }
+    }
+    if (lines.length === 0) {
+      toast.push("error", t("positioning.form.errors.lines"));
+      return;
+    }
+    set("heat", lines.join("\n"));
+    toast.push("success", `Imported ${lines.length} samples (105 × 68 m).`);
+  }
+
   async function submit() {
     const found = validatePositioning(values);
     setErrors(found);
@@ -93,14 +133,25 @@ export function PositioningDialog({ match, title, onClose, onDone }: { match: Ma
         ))}
       </fieldset>
 
-      <TextAreaField
-        label={t("positioning.form.heat")}
-        hint={t("positioning.form.heatHint")}
-        value={values.heat}
-        onChange={(v) => set("heat", v)}
-        rows={4}
-        error={msg("heat")}
-      />
+      <div className="space-y-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-field bg-ink-2 px-3 py-1.5 text-xs font-medium text-chalk-dim hover:bg-ink-3 hover:text-chalk">
+          Import CSV / JSON (105 × 68 m)
+          <input
+            type="file"
+            accept=".csv,.json,text/csv,application/json"
+            className="sr-only"
+            onChange={(e) => void importFile(e.target.files?.[0])}
+          />
+        </label>
+        <TextAreaField
+          label={t("positioning.form.heat")}
+          hint={t("positioning.form.heatHint")}
+          value={values.heat}
+          onChange={(v) => set("heat", v)}
+          rows={4}
+          error={msg("heat")}
+        />
+      </div>
 
       <TextAreaField
         label={t("positioning.form.timeline")}

@@ -26,12 +26,12 @@ function readScope(user: ReturnType<typeof currentUser>): { sql: string; params:
       params: [user.officialId],
     };
   }
-  return countryFilter(user, "country_code");
+  return countryFilter(user, "country");
 }
 
 export interface CompetitionRow {
   id: string;
-  country_code: string;
+  country: string;
   name: string;
   short_name: string | null;
   tier: "d1" | "d2" | "cup" | "continental";
@@ -44,13 +44,13 @@ export interface CompetitionRow {
   is_active: number;
 }
 
-export const COMPETITION_SQL = "SELECT id, country_code, name, short_name, tier, gender, season, matchdays, current_matchday, var_enabled, weight, is_active FROM competitions";
+export const COMPETITION_SQL = "SELECT id, country, name, short_name, tier, gender, season, matchdays, current_matchday, var_enabled, weight, is_active FROM competitions";
 
 /** The competition as the app's `Competition` type. */
 export function competitionDto(r: CompetitionRow) {
   return {
     id: r.id,
-    countryCode: r.country_code,
+    countryCode: r.country,
     name: r.name,
     shortName: r.short_name,
     tier: r.tier,
@@ -90,9 +90,9 @@ competitions.get("/", async (c) => {
   const where = [scope.sql];
   const params: string[] = [...scope.params];
   // a federation is already confined to its own country; asking for another one finds nothing
-  if (q.country) (where.push("country_code = ?"), params.push(q.country.toUpperCase()));
+  if (q.country) (where.push("country = ?"), params.push(q.country.toUpperCase()));
   if (q.active) (where.push("is_active = ?"), params.push(q.active));
-  const { results } = await c.env.DB.prepare(`${COMPETITION_SQL} WHERE ${where.join(" AND ")} ORDER BY country_code, tier, name`)
+  const { results } = await c.env.DB.prepare(`${COMPETITION_SQL} WHERE ${where.join(" AND ")} ORDER BY country, tier, name`)
     .bind(...params)
     .all<CompetitionRow>();
   return c.json({ competitions: results.map(competitionDto) });
@@ -108,7 +108,7 @@ async function loadOne(c: Ctx, id: string) {
   }
   const row = await c.env.DB.prepare(`${COMPETITION_SQL} WHERE id = ?`).bind(id).first<CompetitionRow>();
   if (!row) throw notFound("Competition");
-  assertCountry(user, row.country_code, "Competition");
+  assertCountry(user, row.country, "Competition");
   return row;
 }
 
@@ -140,9 +140,9 @@ competitions.post("/", async (c) => {
   // 404 for a federation naming a country that is not its own (nor CAF): it learns nothing about it
   assertCountry(user, countryCode, "Country");
   if (countryCode !== CONTINENTAL) {
-    const country = await db.prepare("SELECT active FROM countries WHERE code = ?").bind(countryCode).first<{ active: number }>();
+    const country = await db.prepare("SELECT is_active FROM countries WHERE code = ?").bind(countryCode).first<{ is_active: number }>();
     if (!country) throw new ApiError(422, "unknown_country", "Unknown country");
-    if (country.active !== 1) throw new ApiError(409, "country_inactive", "This country is not a supported country");
+    if (country.is_active !== 1) throw new ApiError(409, "country_inactive", "This country is not a supported country");
   }
   assertTierMatchesCountry(b.tier, countryCode);
   assertCounters(b.matchdays, b.currentMatchday);
@@ -152,7 +152,7 @@ competitions.post("/", async (c) => {
     await db.batch([
       db
         .prepare(
-          `INSERT INTO competitions (id, country_code, name, short_name, tier, gender, season, matchdays, current_matchday, var_enabled, weight, is_active)
+          `INSERT INTO competitions (id, country, name, short_name, tier, gender, season, matchdays, current_matchday, var_enabled, weight, is_active)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(id, countryCode, b.name, b.shortName ?? null, b.tier, b.gender, b.season, b.matchdays, b.currentMatchday, b.varEnabled ? 1 : 0, b.weight, b.isActive ? 1 : 0),
@@ -194,7 +194,7 @@ competitions.patch("/:id", async (c) => {
   const tier = b.tier ?? row.tier;
   const matchdays = b.matchdays ?? row.matchdays;
   const current = b.currentMatchday ?? row.current_matchday;
-  assertTierMatchesCountry(tier, row.country_code);
+  assertTierMatchesCountry(tier, row.country);
   assertCounters(matchdays, current);
 
   const cols: Array<[string, string | number | null]> = [];
@@ -216,7 +216,7 @@ competitions.patch("/:id", async (c) => {
       entityId: row.id,
       before: competitionDto(row),
       after: b,
-      countryCode: row.country_code,
+      countryCode: row.country,
       ip: c.get("ip"),
     }),
   ]);
@@ -242,7 +242,7 @@ competitions.delete("/:id", async (c) => {
   }
   await db.batch([
     db.prepare("DELETE FROM competitions WHERE id = ?").bind(row.id),
-    auditStmt(db, user, { action: "competition.delete", entity: "competition", entityId: row.id, before: competitionDto(row), countryCode: row.country_code, ip: c.get("ip") }),
+    auditStmt(db, user, { action: "competition.delete", entity: "competition", entityId: row.id, before: competitionDto(row), countryCode: row.country, ip: c.get("ip") }),
   ]);
   return c.json({ ok: true });
 });

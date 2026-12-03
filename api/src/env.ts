@@ -25,11 +25,22 @@ export interface Env {
  * The four roles of the platform: the super-administrator, a national federation's seat, an
  * official, and a tagger (logs referee decisions for its federation's matches, nothing else).
  */
-export type Role = "admin" | "federation" | "referee" | "tagger";
-export const ROLES: readonly Role[] = ["admin", "federation", "referee", "tagger"];
+export type Role = "admin" | "federation" | "referee" | "tagger" | "league";
+export const ROLES: readonly Role[] = ["admin", "federation", "referee", "tagger", "league"];
 
 export type Locale = "fr" | "en" | "es" | "de";
 export const LOCALES: readonly Locale[] = ["fr", "en", "es", "de"];
+
+export interface WorkspaceGrant {
+  id: string;
+  orgType: "federation" | "league";
+  orgId: string;
+  orgCode: string;
+  orgName: string;
+  countryCode: string;
+  template: string;
+  capabilities: string[];
+}
 
 export interface AuthUser {
   id: string;
@@ -40,12 +51,18 @@ export interface AuthUser {
   officialId: string | null;
   /** The federation a federation seat belongs to; null otherwise. */
   federationId: string | null;
-  /** ISO alpha-3 country a federation seat is confined to; null for admin and referees. */
+  /** The active league id when operating in a league workspace; null otherwise. */
+  leagueId: string | null;
+  /** ISO alpha-3 country a federation/tagger/league seat is confined to; null for admin and referees. */
   country: string | null;
   federationCode: string | null;
   locale: Locale;
   /** Set on an account whose password someone else chose (created or reset by staff): it must be changed first. */
   mustChangePassword: boolean;
+  /** Active organization-scoped workspace grants (for league and multi-org users). */
+  workspaces: WorkspaceGrant[];
+  /** Currently selected workspace (from X-Workspace-Org or primary membership). */
+  activeWorkspace: WorkspaceGrant | null;
 }
 
 export interface AppEnv {

@@ -22,10 +22,10 @@ export function writeGeography(ctx: SeedContext) {
     logoOf.set(c.code, media.federationLogo(`fed-${c.code}`, c.federation).id);
   }
 
-  sql.comment("supported countries (admin-managed, like AfriScout's supported_countries)");
+  sql.comment("supported countries (admin-managed, like ScoutIQ's supported_countries)");
   sql.insert(
     "countries",
-    ["code", "iso2", "name", "name_fr", "name_es", "name_de", "flag", "flag_media_id", "zone", "capital", "timezone", "currency", "active", "sync_source", "sync_health", "last_sync_hours"],
+    ["code", "iso2", "name", "name_fr", "name_es", "name_de", "flag", "flag_media_id", "zone", "capital", "timezone", "currency", "is_active", "sync_source", "sync_health", "last_sync_hours"],
     countries.map((c) => {
       const ref = COUNTRY_REFERENCE[c.code];
       return [c.code, ref.iso2, c.name, c.nameFr, ref.nameEs, ref.nameDe, c.flag, flagOf.get(c.code)!, c.zone, c.capital, ref.timezone, ref.currency, true, c.syncSource, c.syncHealth, c.lastSyncHours];
@@ -39,11 +39,11 @@ export function writeGeography(ctx: SeedContext) {
     countries.map((c) => [`fed-${c.code}`, c.federation, COUNTRY_REFERENCE[c.code].federationName, c.code, "active", logoOf.get(c.code)!]),
   );
 
-  sql.comment("competitions (≈ AfriScout leagues)");
+  sql.comment("competitions (≈ ScoutIQ leagues)");
   sql.insert(
     "competitions",
-    ["id", "country_code", "name", "short_name", "tier", "gender", "season", "matchdays", "current_matchday", "var_enabled", "weight"],
-    competitions.map((c) => [c.id, c.countryCode, c.name, c.shortName, c.tier, c.gender, SEASON, c.matchdays, c.currentMatchday, c.varEnabled, c.weight]),
+    ["id", "country", "federation_id", "name", "short_name", "tier", "level", "gender", "season", "matchdays", "current_matchday", "var_enabled", "weight"],
+    competitions.map((c) => [c.id, c.countryCode, c.countryCode === "CAF" ? null : `fed-${c.countryCode}`, c.name, c.shortName, c.tier, c.tier === "d2" ? 2 : 1, c.gender, SEASON, c.matchdays, c.currentMatchday, c.varEnabled, c.weight]),
   );
 
   // every stadium and club the facts know, with capacity, city, short name and home ground; national sides play at

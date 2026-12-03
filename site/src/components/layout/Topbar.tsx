@@ -4,6 +4,7 @@ import { Menu, Moon, PanelLeftOpen, Search, Sun } from "@/components/icons/glyph
 import { useT } from "@/lib/i18n/LocaleProvider";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { ScopeSelect } from "./ScopeSelect";
+import { WorkspaceSelect } from "./WorkspaceSelect";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { AvatarMenu } from "./AvatarMenu";
 import { MarkTile } from "@/components/icons/Mark";
@@ -36,18 +37,18 @@ export function Topbar({
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-ink-1 px-4 lg:hidden">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-ink-1 px-3 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <button onClick={onOpenMobileNav} aria-label={t("common.menu")} className={iconButton}>
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <MarkTile size={32} />
             <span className="font-display text-xl font-extrabold tracking-[-0.04em] text-chalk">ARIS</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button onClick={toggle} className={iconButton} title={themeLabel} aria-label={themeLabel}>
             {theme === "dark" ? (
               <Sun className="h-5 w-5 text-amber-400" aria-hidden="true" />
@@ -70,11 +71,12 @@ export function Topbar({
           </button>
         )}
         <ScopeSelect />
+        <WorkspaceSelect />
 
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={onOpenPalette}
-            className="flex h-10 items-center gap-2 rounded-lg border border-field bg-ink-2 pl-3 pr-2 text-sm text-chalk-faint transition-colors hover:border-red-500/50 hover:text-chalk-dim"
+            className="flex h-10 items-center gap-2 rounded-lg border border-field bg-ink-2 pl-3 pr-2 text-sm text-chalk-faint transition-colors hover:border-green-600/50 hover:text-chalk-dim"
           >
             <Search className="h-4 w-4" />
             <span className="w-32 text-left xl:w-44">{t("common.search")}</span>

@@ -14,7 +14,7 @@ beforeAll(async () => {
   }
   const { fixtureId } = await addPlayedMatch({ country: "PXB", competition: "PXB-d1", referee: "PXB-ref1" });
   await post(w.seatB, "/payments/generate", { fixtureId });
-  await sql("UPDATE officials SET name = '=HYPERLINK(\"x\")' WHERE id = 'PXA-ref2'").run();
+  await sql("UPDATE officials SET full_name = '=HYPERLINK(\"x\")' WHERE id = 'PXA-ref2'").run();
 });
 
 describe("GET /payments paging", () => {

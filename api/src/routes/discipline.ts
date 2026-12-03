@@ -41,7 +41,7 @@ incidents.post("/", async (c) => {
 
   const access = await assertReadOfficial(db, user, officialId);
   if (b.fixtureId) await assertFixtureLink(db, b.fixtureId, officialId, access.countryCode);
-  const person = await db.prepare("SELECT name FROM officials WHERE id = ?").bind(officialId).first<{ name: string }>();
+  const person = await db.prepare("SELECT full_name AS name FROM officials WHERE id = ?").bind(officialId).first<{ name: string }>();
 
   const id = `inc-${uuid().slice(0, 10)}`;
   await db.batch([
@@ -62,7 +62,7 @@ incidents.post("/", async (c) => {
   return c.json({ incident: { id, kind: b.kind, officialId, status: "open" } }, 201);
 });
 
-const INCIDENT_COLS = `i.id, i.kind, i.official_id AS officialId, o.name AS officialName, o.country_code AS countryCode, i.fixture_id AS fixtureId, i.severity, i.status,
+const INCIDENT_COLS = `i.id, i.kind, i.official_id AS officialId, o.full_name AS officialName, o.country_code AS countryCode, i.fixture_id AS fixtureId, i.severity, i.status,
   i.description, i.justified, i.reported_at AS reportedAt, i.closed_at AS closedAt, i.reported_by AS reportedBy, i.edited_at AS editedAt,
   (SELECT dc.id FROM disciplinary_cases dc WHERE dc.incident_id = i.id ORDER BY dc.opened_at LIMIT 1) AS caseId`;
 
@@ -167,7 +167,7 @@ incidents.patch("/:id", async (c) => {
  * Disciplinary cases — opened, heard, decided, appealed, closed
  * ------------------------------------------------------------------ */
 
-const CASE_COLS = `c.id, c.official_id AS officialId, o.name AS officialName, o.country_code AS countryCode, c.incident_id AS incidentId, c.status, c.summary,
+const CASE_COLS = `c.id, c.official_id AS officialId, o.full_name AS officialName, o.country_code AS countryCode, c.incident_id AS incidentId, c.status, c.summary,
   c.hearing_at AS hearingAt, c.decision, c.decision_ref AS decisionRef, c.sanction, c.suspension_from AS suspensionFrom,
   c.suspension_to AS suspensionTo, c.appeal_note AS appealNote, c.opened_at AS openedAt, c.decided_at AS decidedAt,
   c.appeal_outcome AS appealOutcome, c.appeal_decision AS appealDecision, c.appeal_decided_at AS appealDecidedAt, c.original_sanction AS originalSanction`;

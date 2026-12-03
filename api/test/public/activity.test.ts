@@ -26,7 +26,7 @@ describe("public summary: the week's activity", () => {
 
   it("contains no personal data", async () => {
     const text = (await api("GET", "/api/v1/public/summary")).text;
-    const people = await sql("SELECT name, email FROM users UNION ALL SELECT name, email FROM officials").all<{ name: string; email: string | null }>();
+    const people = await sql("SELECT full_name AS name, email FROM users UNION ALL SELECT full_name AS name, email FROM officials").all<{ name: string; email: string | null }>();
     for (const p of people.results) {
       expect(text).not.toContain(p.name);
       if (p.email) expect(text).not.toContain(p.email);

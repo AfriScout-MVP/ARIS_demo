@@ -6,10 +6,12 @@ import type { AppEnv, AuthUser } from "../env";
 import { ApiError, forbidden, notFound, nowIso, parse, parseQuery, readJson, today, uuid, type Ctx } from "../lib/http";
 
 import { auditStmt } from "../lib/audit";
-import { CONTINENTAL, assertCountry, scopeCountry } from "../lib/access";
+import { rateLimit } from "../lib/rate-limit";
+import { CONTINENTAL, assertCapability, assertCountry, getActiveDelegation, isLeague, scopeCountry } from "../lib/access";
+import type { Capability } from "../lib/capabilities";
 import { notifyOfficialStmts, type Bilingual } from "../lib/notify";
 import { localParts, toUtcIso } from "../lib/time";
-import { currentUser, staff } from "../middleware/auth";
+import { currentUser, staff, staffOrLeague } from "../middleware/auth";
 import { DbEngineContext, loadFixturePage, loadFixtures, type FixtureCursor, type LoadedFixture } from "../domain/engine-ctx";
 import { assertEligible, requiredSlots, slotChangeStmts, slotOf, slotsFor, staffNoticeStmts } from "../domain/designations";
 
@@ -198,20 +200,42 @@ const createSchema = z
   .refine((v) => v.time !== undefined || v.kickoff !== undefined, { message: "Give the local kickoff time (time, HH:MM)", path: ["time"] })
   .refine((v) => v.homeTeamId !== v.awayTeamId, { message: "A team cannot play itself", path: ["awayTeamId"] });
 
-fixtures.post("/", staff, async (c) => {
+async function assertLeagueFixtureAction(
+  db: D1Database,
+  user: AuthUser,
+  competitionId: string,
+  action: string,
+  cap: Capability,
+  atDate?: string,
+) {
+  if (!isLeague(user)) return null;
+  assertCapability(user, cap);
+  if (!user.leagueId) throw forbidden("Active league workspace required");
+  const del = await getActiveDelegation(db, user.leagueId, competitionId, action, atDate);
+  if (!del) throw forbidden(`Competition delegation does not permit ${action}`);
+  return del;
+}
+
+fixtures.post("/", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const b = await readJson(c, createSchema);
   const db = c.env.DB;
 
   const comp = await db
-    .prepare("SELECT id, country_code, tier, var_enabled, is_active FROM competitions WHERE id = ?")
+    .prepare("SELECT id, country AS country_code, tier, var_enabled, is_active FROM competitions WHERE id = ?")
     .bind(b.competitionId)
     .first<{ id: string; country_code: string; tier: string; var_enabled: number; is_active: number }>();
   if (!comp) {
     if (user.role !== "admin") throw notFound("Competition");
     throw new ApiError(422, "unknown_competition", "Unknown competition");
   }
-  assertCountry(user, comp.country_code, "Competition");
+  let delegation: Awaited<ReturnType<typeof assertLeagueFixtureAction>> = null;
+  if (isLeague(user)) {
+    if (comp.country_code !== user.country) throw notFound("Competition");
+    delegation = await assertLeagueFixtureAction(db, user, comp.id, "fixtures.manage", "fixtures.manage", b.date);
+  } else {
+    assertCountry(user, comp.country_code, "Competition");
+  }
   if (comp.is_active !== 1) throw new ApiError(409, "competition_inactive", "This competition is not active");
 
   const continental = comp.country_code === CONTINENTAL;
@@ -246,10 +270,27 @@ fixtures.post("/", staff, async (c) => {
     await db.batch([
       db
         .prepare(
-          `INSERT INTO fixtures (id, country_code, competition_id, round_no, round_label, home_team_id, away_team_id, stadium_id, kickoff_at, importance, risk)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO fixtures (id, country_code, competition_id, round_no, round_label, home_team_id, away_team_id, stadium_id, kickoff_at, importance, risk, organizer_type, organizer_id, payer_type, payer_id, delegation_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, comp.country_code, comp.id, (b.round ?? b.matchday)!, b.roundLabel ?? null, b.homeTeamId, b.awayTeamId, b.stadiumId ?? null, kickoffAt, b.importance, b.risk ?? riskFor(b.importance)),
+        .bind(
+          id,
+          comp.country_code,
+          comp.id,
+          (b.round ?? b.matchday)!,
+          b.roundLabel ?? null,
+          b.homeTeamId,
+          b.awayTeamId,
+          b.stadiumId ?? null,
+          kickoffAt,
+          b.importance,
+          b.risk ?? riskFor(b.importance),
+          delegation ? "league" : null,
+          delegation ? delegation.leagueId : null,
+          delegation ? delegation.payerType : null,
+          delegation ? delegation.payerId : null,
+          delegation ? delegation.id : null,
+        ),
       ...roles.map((role) => db.prepare("INSERT INTO designations (fixture_id, role) VALUES (?, ?)").bind(id, role)),
       auditStmt(db, user, {
         action: "fixture.create",
@@ -282,7 +323,7 @@ const autofillSchema = z
 
 const SLOTS_PER_BATCH = 20;
 
-fixtures.post("/autofill", staff, async (c) => {
+fixtures.post("/autofill", staffOrLeague, rateLimit("autofill", 30), async (c) => {
   const user = currentUser(c);
   const b = await readJson(c, autofillSchema);
   const db = c.env.DB;
@@ -361,7 +402,7 @@ fixtures.post("/autofill", staff, async (c) => {
   });
 });
 
-fixtures.post("/autofill/undo", staff, async (c) => {
+fixtures.post("/autofill/undo", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const { runId } = await readJson(c, z.object({ runId: z.string().min(8).max(64) }));
   const db = c.env.DB;
@@ -425,7 +466,7 @@ const patchSchema = z
   })
   .partial();
 
-fixtures.patch("/:id", staff, async (c) => {
+fixtures.patch("/:id", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const id = c.req.param("id");
   const b = await readJson(c, patchSchema);
@@ -688,7 +729,7 @@ fixtures.delete("/:id", staff, async (c) => {
   return c.json({ ok: true });
 });
 
-fixtures.get("/:id/candidates", staff, async (c) => {
+fixtures.get("/:id/candidates", staffOrLeague, async (c) => {
 
   const user = currentUser(c);
   const q = parseQuery(c, z.object({ role: roleSchema, limit: z.coerce.number().int().min(1).max(300).default(60) }));
@@ -702,15 +743,15 @@ fixtures.get("/:id/candidates", staff, async (c) => {
   return c.json({ role: q.role, candidates: visible.slice(0, q.limit) });
 });
 
-fixtures.get("/:id/history", staff, async (c) => {
+fixtures.get("/:id/history", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const id = (await loadOne(db, user, c.req.param("id"))).id;
   const [history, audit] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
-        `SELECT h.id, h.role, h.action, h.from_official_id AS fromOfficialId, fo.name AS fromName, h.to_official_id AS toOfficialId, t.name AS toName,
-                h.from_state AS fromState, h.to_state AS toState, h.actor_kind AS actorKind, u.name AS actorName, h.reason, h.engine_reason AS engineReason, h.at
+        `SELECT h.id, h.role, h.action, h.from_official_id AS fromOfficialId, fo.full_name AS fromName, h.to_official_id AS toOfficialId, t.full_name AS toName,
+                h.from_state AS fromState, h.to_state AS toState, h.actor_kind AS actorKind, u.full_name AS actorName, h.reason, h.engine_reason AS engineReason, h.at
            FROM designation_history h
            LEFT JOIN officials fo ON fo.id = h.from_official_id LEFT JOIN officials t ON t.id = h.to_official_id LEFT JOIN users u ON u.id = h.actor_user_id
           WHERE h.fixture_id = ? ORDER BY h.id DESC LIMIT 200`,
@@ -718,7 +759,7 @@ fixtures.get("/:id/history", staff, async (c) => {
       .bind(id),
     db
       .prepare(
-        `SELECT a.id, a.at, a.action, u.name AS actorName, a.reason FROM audit_log a LEFT JOIN users u ON u.id = a.actor_user_id
+        `SELECT a.id, a.at, a.action, u.full_name AS actorName, a.reason FROM audit_log a LEFT JOIN users u ON u.id = a.actor_user_id
           WHERE a.entity = 'fixture' AND a.entity_id = ? AND a.action NOT LIKE 'designation.%' ORDER BY a.id DESC LIMIT 100`,
       )
       .bind(id),
@@ -738,12 +779,13 @@ const assignSchema = z.object({
   expectedVersion: z.number().int().optional(),
 });
 
-fixtures.put("/:id/designations/:role", staff, async (c) => {
+fixtures.put("/:id/designations/:role", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const role = parse(roleSchema, c.req.param("role"));
   const b = await readJson(c, assignSchema);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
+  await assertLeagueFixtureAction(db, user, fixture.competitionId, "appointments.propose", "appointments.propose", fixture.date);
   assertOpen(fixture);
 
   const slot = slotOf(fixture, role);
@@ -806,7 +848,7 @@ fixtures.put("/:id/designations/:role", staff, async (c) => {
 
 const clearSchema = z.object({ reason: z.string().max(300).optional(), expectedVersion: z.number().int().optional() }).default({});
 
-fixtures.delete("/:id/designations/:role", staff, async (c) => {
+fixtures.delete("/:id/designations/:role", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const role = parse(roleSchema, c.req.param("role"));
   const b = parse(clearSchema, await c.req.json().catch(() => ({})));
@@ -865,7 +907,7 @@ fixtures.post("/:id/designations/:role/respond", async (c) => {
   if (results[0].meta.changes === 0) throw new ApiError(409, "stale", "This designation changed — reload and try again");
 
   if (b.response === "decline") {
-    const who = await db.prepare("SELECT name FROM officials WHERE id = ?").bind(slot.officialId).first<{ name: string }>();
+    const who = await db.prepare("SELECT full_name AS name FROM officials WHERE id = ?").bind(slot.officialId).first<{ name: string }>();
     await db.batch(
       staffNoticeStmts(db, fixture, {
         dedupeKey: `declined:${fixture.id}:${role}:${slot.version}`,
@@ -882,7 +924,7 @@ fixtures.post("/:id/designations/:role/respond", async (c) => {
   return c.json({ fixture: fixtureDto(await loadOne(db, user, fixture.id)), changed: true });
 });
 
-fixtures.post("/:id/designations/confirm-all", staff, async (c) => {
+fixtures.post("/:id/designations/confirm-all", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
@@ -899,26 +941,34 @@ fixtures.post("/:id/designations/confirm-all", staff, async (c) => {
  * The pipeline: draft → awaiting confirmation → validated → published
  * ------------------------------------------------------------------ */
 
-fixtures.post("/:id/submit", staff, async (c) => {
+fixtures.post("/:id/submit", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
+  await assertLeagueFixtureAction(db, user, fixture.competitionId, "appointments.propose", "appointments.propose", fixture.date);
   const empty = requiredSlots(fixture).filter((s) => !s.officialId || s.state === "declined");
   if (empty.length) {
     throw new ApiError(409, "crew_incomplete", "Every required role needs an official before the crew goes out for confirmation", { open: empty.map((s) => s.role) });
   }
   if (fixture.designationStatus !== "draft") return c.json({ fixture: fixtureDto(fixture), changed: false });
   await db.batch([
-    db.prepare("UPDATE fixtures SET designation_status = 'awaiting_confirmation' WHERE id = ? AND designation_status = 'draft'").bind(fixture.id),
+    db.prepare("UPDATE fixtures SET designation_status = 'awaiting_confirmation', submitted_by = ?, submitted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND designation_status = 'draft'").bind(user.id, fixture.id),
     auditStmt(db, user, { action: "fixture.submit", entity: "fixture", entityId: fixture.id, countryCode: fixture.countryCode, ip: c.get("ip") }),
   ]);
   return c.json({ fixture: fixtureDto(await loadOne(db, user, fixture.id)), changed: true });
 });
 
-fixtures.post("/:id/validate", staff, async (c) => {
+fixtures.post("/:id/validate", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
+  await assertLeagueFixtureAction(db, user, fixture.competitionId, "appointments.validate", "appointments.validate", fixture.date);
+  if (isLeague(user) && user.activeWorkspace?.template === "appointment_validator") {
+    const sub = await db.prepare("SELECT submitted_by FROM fixtures WHERE id = ?").bind(fixture.id).first<{ submitted_by: string | null }>();
+    if (sub?.submitted_by && sub.submitted_by === user.id) {
+      throw forbidden("Independent validation required: the submitter cannot validate this fixture");
+    }
+  }
   const unconfirmed = requiredSlots(fixture).filter((s) => s.state !== "confirmed");
   if (unconfirmed.length) {
     throw new ApiError(409, "not_confirmed", "Every required official must have confirmed before the federation validates", { open: unconfirmed.map((s) => ({ role: s.role, state: s.state })) });
@@ -931,10 +981,11 @@ fixtures.post("/:id/validate", staff, async (c) => {
   return c.json({ fixture: fixtureDto(await loadOne(db, user, fixture.id)), changed: true });
 });
 
-fixtures.post("/:id/publish", staff, async (c) => {
+fixtures.post("/:id/publish", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
+  await assertLeagueFixtureAction(db, user, fixture.competitionId, "appointments.publish", "appointments.publish", fixture.date);
   if (fixture.designationStatus === "published") return c.json({ fixture: fixtureDto(fixture), changed: false });
   if (fixture.designationStatus !== "validated") {
     throw new ApiError(409, "not_validated", "The federation must validate the crew before it is published");
@@ -959,7 +1010,7 @@ fixtures.post("/:id/publish", staff, async (c) => {
   return c.json({ fixture: fixtureDto(await loadOne(db, user, fixture.id)), changed: true });
 });
 
-fixtures.get("/:id/convocations", staff, async (c) => {
+fixtures.get("/:id/convocations", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const fixture = await loadOne(db, user, c.req.param("id"));
@@ -967,7 +1018,7 @@ fixtures.get("/:id/convocations", staff, async (c) => {
   const ids = fixture.crew.filter((s) => s.officialId).map((s) => s.officialId!);
   const { results } = ids.length
     ? await db
-        .prepare(`SELECT id, name, email, phone FROM officials WHERE id IN (${ids.map(() => "?").join(",")})`)
+        .prepare(`SELECT id, full_name AS name, email, phone FROM officials WHERE id IN (${ids.map(() => "?").join(",")})`)
         .bind(...ids)
         .all<{ id: string; name: string; email: string | null; phone: string | null }>()
     : { results: [] as Array<{ id: string; name: string; email: string | null; phone: string | null }> };
@@ -995,7 +1046,7 @@ const resultSchema = z
   })
   .refine((v) => v.score !== undefined || (v.homeScore !== undefined && v.awayScore !== undefined), { message: "Give the score (score, or homeScore and awayScore)", path: ["score"] });
 
-fixtures.post("/:id/result", staff, async (c) => {
+fixtures.post("/:id/result", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const b = await readJson(c, resultSchema);
   const db = c.env.DB;
@@ -1017,7 +1068,7 @@ fixtures.post("/:id/result", staff, async (c) => {
       db
         .prepare(
           `INSERT INTO matches (id, league_id, season, matchday, home_team_id, away_team_id, match_date, venue, referee, home_score, away_score, score_source, status, attendance, fixture_id, referee_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT name FROM officials WHERE id = ?), ?, ?, 'official', 'finished', ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT full_name FROM officials WHERE id = ?), ?, ?, 'official', 'finished', ?, ?, ?)`,
         )
         .bind(matchId, fixture.competitionId, comp?.season ?? null, String(fixture.matchday), fixture.homeTeamId, fixture.awayTeamId, fixture.kickoffAt, fixture.venue || null, referee.officialId, homeScore!, awayScore!, b.attendance ?? null, fixture.id, referee.officialId),
       db.prepare("INSERT INTO match_officiating (match_id, arps_for_match, rmcs, pressure_avg) VALUES (?, 0, 0, ?)").bind(matchId, b.pressureAvg),
@@ -1050,7 +1101,7 @@ const correctSchema = z
 
 // Correcting a result already recorded (a typing error, a decision of the competition body). The previous value stays
 // in the audit row; the match keeps its id, its assessments and its payments.
-fixtures.patch("/:id/result", staff, async (c) => {
+fixtures.patch("/:id/result", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const b = await readJson(c, correctSchema);
   const db = c.env.DB;

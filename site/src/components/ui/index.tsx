@@ -32,7 +32,7 @@ export const tints: Record<Tint, TintTokens> = {
     wash: "border-line bg-ink-2",
     text: "text-chalk",
     label: "text-chalk-dim",
-    chip: "bg-red-500/10 text-red-500",
+    chip: "bg-green-600/10 text-green-700 dark:bg-green-500/15 dark:text-green-400",
     fill: "bg-chalk-faint",
   },
   pitch: {
@@ -218,11 +218,10 @@ export function buttonClass({ variant = "secondary", size = "md", className }: P
   return cn(
     "inline-flex items-center justify-center gap-1.5 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40",
     size === "sm" ? "min-h-10 rounded-md px-3 py-1.5 text-xs sm:min-h-0" : "min-h-10 rounded-lg px-4 py-2.5 text-sm",
-    // One solid accent, with a red-tinted shadow underneath. White on
-    // red-600 is 4.8:1, enough for 14px text.
-    variant === "primary" && "bg-red-600 text-white shadow-[0_6px_14px_-8px_rgba(185,28,28,0.8)] hover:bg-red-700",
+    // ScoutIQ primary green accent: #15803d / #16a34a in light, #16a34a in dark.
+    variant === "primary" && "bg-green-700 text-white shadow-[0_6px_14px_-8px_rgba(21,128,61,0.75)] hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500",
     variant === "secondary" && "border border-field bg-ink-2 text-chalk-dim hover:bg-ink-3 hover:text-chalk",
-    variant === "ghost" && "text-chalk-dim hover:bg-red-500/10 hover:text-chalk",
+    variant === "ghost" && "text-chalk-dim hover:bg-green-600/10 hover:text-chalk",
     variant === "danger" && "border border-red-500/30 bg-red-500/10 text-card-red hover:bg-red-500/20",
     className,
   );
@@ -253,7 +252,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             "min-h-9 shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            value === option.value ? "bg-red-600 text-white" : "text-chalk-faint hover:text-chalk",
+            value === option.value ? "bg-green-700 text-white dark:bg-green-600" : "text-chalk-faint hover:text-chalk",
           )}
         >
           {option.label}
@@ -282,7 +281,7 @@ export function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-lg border border-field bg-ink-2 px-3 py-2 text-sm text-chalk outline-none hover:border-red-500/50 focus:border-red-500 focus:ring-2 focus:ring-red-500/50"
+        className="w-full appearance-none rounded-lg border border-field bg-ink-2 px-3 py-2 text-sm text-chalk outline-none hover:border-green-600/50 focus:border-green-600 focus:ring-2 focus:ring-green-600/40"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} className="bg-ink-2">

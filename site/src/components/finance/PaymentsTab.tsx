@@ -318,7 +318,7 @@ export function PaymentsTab({ initialView, onOpenScales }: { initialView?: Payme
                 )}
               >
                 {v === "open" || v === "all" ? t(`finance.views.${v}`) : t(paymentStatusKey(v))}
-                <span className={cn("tnum rounded-full px-1.5 text-xs", filter.view === v ? "bg-black/20" : "bg-ink-3 text-chalk-faint")}>{counts[v]}</span>
+                <span className={cn("tnum rounded-full px-1.5 text-xs", filter.view === v ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{counts[v]}</span>
               </button>
             ))}
           </div>

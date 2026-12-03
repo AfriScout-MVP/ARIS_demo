@@ -35,7 +35,7 @@ licences.get("/", staff, async (c) => {
   if (q.officialId) (where.push("l.official_id = ?"), args.push(q.officialId));
   if (q.country) (where.push("o.country_code = ?"), args.push(q.country.toUpperCase()));
   const { results } = await c.env.DB.prepare(
-    `SELECT l.id, l.official_id AS officialId, o.name AS officialName, o.country_code AS countryCode, l.kind, l.issued, l.expires
+    `SELECT l.id, l.official_id AS officialId, o.full_name AS officialName, o.country_code AS countryCode, l.kind, l.issued, l.expires
        FROM licences l JOIN officials o ON o.id = l.official_id WHERE ${where.join(" AND ")} ORDER BY l.expires LIMIT 500`,
   )
     .bind(...args)
@@ -298,7 +298,7 @@ const selfEnrolOpen = (r: Pick<CourseRow, "open_enrolment" | "closed_at" | "stat
 
 const COURSE_COLS = `c.id, c.kind, c.name, c.provider, c.federation_id AS federationId, c.hours, c.state, c.starts_on AS startsOn, c.ends_on AS endsOn,
   c.open_enrolment AS openEnrolment, c.closed_at AS closedAt`;
-const ENROLMENT_COLS = `ce.course_id AS courseId, ce.official_id AS officialId, o.name AS officialName, o.country_code AS countryCode, ce.state, ce.exam_score AS examScore,
+const ENROLMENT_COLS = `ce.course_id AS courseId, ce.official_id AS officialId, o.full_name AS officialName, o.country_code AS countryCode, ce.state, ce.exam_score AS examScore,
   ce.completed_at AS completedAt, ce.enrolled_at AS enrolledAt, ce.self_enrolled AS selfEnrolled`;
 
 interface ApiCourseRow {
@@ -362,7 +362,7 @@ courses.get("/", async (c) => {
     db
       .prepare(
         `SELECT ${ENROLMENT_COLS} FROM course_enrolments ce JOIN officials o ON o.id = ce.official_id
-          WHERE ${scope.sql} AND ce.course_id IN (SELECT c.id FROM courses c ${visible}) ORDER BY o.name`,
+          WHERE ${scope.sql} AND ce.course_id IN (SELECT c.id FROM courses c ${visible}) ORDER BY o.full_name`,
       )
       .bind(...scope.args, ...whereArgs),
   ]);
@@ -380,7 +380,7 @@ courses.get("/:id", async (c) => {
   const [row, enrolled] = await db.batch<Record<string, unknown>>([
     db.prepare(`SELECT ${COURSE_COLS} FROM courses c WHERE c.id = ?`).bind(course.id),
     db
-      .prepare(`SELECT ${ENROLMENT_COLS} FROM course_enrolments ce JOIN officials o ON o.id = ce.official_id WHERE ce.course_id = ? AND ${scope.sql} ORDER BY o.name`)
+      .prepare(`SELECT ${ENROLMENT_COLS} FROM course_enrolments ce JOIN officials o ON o.id = ce.official_id WHERE ce.course_id = ? AND ${scope.sql} ORDER BY o.full_name`)
       .bind(course.id, ...scope.args),
   ]);
   const me = user.role === "referee" ? user.officialId : undefined;

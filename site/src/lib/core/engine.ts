@@ -30,6 +30,10 @@ export interface EngineContext {
   busyElsewhere(officialId: string, fixture: Fixture): boolean;
   /** True when the official declared a conflict of interest with this match. */
   hasConflict(officialId: string, fixture: Fixture): boolean;
+  /** Optional verified straight-line travel estimate from official & venue coordinates. */
+  travelHours?(officialId: string, fixture: Fixture): number | undefined;
+  /** Optional verified past-meeting count from historical matches. */
+  h2hCount?(officialId: string, fixture: Fixture): number | undefined;
 }
 
 /** Roles a referee fills; the rest are assistant-referee roles. */
@@ -129,9 +133,10 @@ export function candidatesForSlot(
         blockers.push("neutrality");
       }
 
-      const travel = travelHours(ctx, entry.countryCode, host);
+      const travel = ctx.travelHours?.(entry.id, fixture) ?? travelHours(ctx, entry.countryCode, host);
       const rest = ctx.restDays(entry.id, fixture.date);
-      const h2h = entry.kind === "referee" ? hashCode(entry.id + fixture.home + fixture.away) % 7 : 0;
+      const realH2h = ctx.h2hCount?.(entry.id, fixture);
+      const h2h = realH2h !== undefined ? realH2h : (entry.kind === "referee" ? hashCode(entry.id + fixture.home + fixture.away) % 7 : 0);
       const friction: Candidate["frictionRisk"] = h2h >= 5 ? "high" : h2h >= 3 ? "medium" : "low";
 
       const score =

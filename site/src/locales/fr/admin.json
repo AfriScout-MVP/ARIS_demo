@@ -14,7 +14,20 @@
     "admin": "Super-admin",
     "federation": "Fédération",
     "referee": "Arbitre",
-    "tagger": "Taggeur"
+    "tagger": "Taggeur",
+    "league": "Ligue"
+  },
+  "leagues": {
+    "title": "Ligues",
+    "subtitle": "Enregistrer des ligues au sein d'une fédération nationale."
+  },
+  "delegations": {
+    "title": "Délégations",
+    "subtitle": "Accorder ou révoquer l'autorité d'arbitrage et de paiement par compétition."
+  },
+  "permissions": {
+    "title": "Permissions et adhésions",
+    "subtitle": "Adhésions par organisation, modèles de rôles et droits actifs."
   },
   "zones": {
     "UNAF": "Afrique du Nord",
@@ -140,7 +153,8 @@
       "admin": "Accès à tous les pays et à toute l'administration.",
       "federation": "Un siège de fédération nationale, limité à son pays.",
       "referee": "L'espace personnel d'un arbitre : désignations, disponibilités, paiements.",
-      "tagger": "Tague les décisions arbitrales d'un pays. Aucun autre accès au produit."
+      "tagger": "Tague les décisions arbitrales d'un pays. Aucun autre accès au produit.",
+      "league": "Personnel de ligue limité aux compétitions déléguées."
     },
     "federation": "Fédération",
     "chooseFederation": "Choisir une fédération…",
@@ -431,6 +445,12 @@
       "incident_update": "Incident modifié",
       "licence_add": "Licence ajoutée",
       "licence_delete": "Licence supprimée",
+      "delegation_grant": "Délégation accordée",
+      "delegation_revoke": "Délégation révoquée",
+      "league_create": "Ligue créée",
+      "league_update": "Ligue mise à jour",
+      "membership_grant": "Adhésion accordée",
+      "membership_revoke": "Adhésion révoquée",
       "match_positioning": "Positionnement de l'arbitre enregistré",
       "official_create": "Arbitre ajouté au registre",
       "official_delete": "Arbitre supprimé du registre",

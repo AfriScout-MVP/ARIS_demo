@@ -35,8 +35,8 @@ const STAFF_EMAIL_SQL = `INSERT INTO notification_outbox (notification_id, user_
   SELECT ?1, u.id, 'email', u.email FROM users u
     LEFT JOIN federations f ON f.id = u.federation_id LEFT JOIN countries c ON c.code = f.country
    WHERE EXISTS (SELECT 1 FROM notifications WHERE id = ?1)
-     AND u.active = 1 AND u.role IN ('admin', 'federation')
-     AND (u.role <> 'federation' OR (f.status = 'active' AND c.active = 1))
+     AND u.is_active = 1 AND u.role IN ('admin', 'federation')
+     AND (u.role <> 'federation' OR (f.status = 'active' AND c.is_active = 1))
      AND CASE WHEN ?2 IS NOT NULL THEN u.id = ?2
               ELSE u.role = ?3 AND (?4 IS NULL OR u.role <> 'federation' OR f.country = ?4) END`;
 
@@ -178,7 +178,7 @@ export async function drainOutbox(env: Env, opts: { limit?: number; ids?: number
   const ids = opts.ids?.slice(0, 90) ?? [];
   const { results } = await db
     .prepare(
-      `SELECT o.id, o.channel, o.recipient, o.attempts, o.subject, o.body, n.title, n.detail, n.href, u.locale
+      `SELECT o.id, o.channel, o.recipient, o.attempts, o.subject, o.body, n.title, n.detail, n.href, u.preferred_language AS locale
          FROM notification_outbox o
          LEFT JOIN notifications n ON n.id = o.notification_id
          LEFT JOIN users u ON u.id = COALESCE(o.user_id, n.user_id)
@@ -231,7 +231,7 @@ export async function notifyOfficialStmts(
   const account = await db
     .prepare(
       `SELECT u.id AS userId, COALESCE(o.email, u.email) AS email, o.phone AS phone
-         FROM officials o LEFT JOIN users u ON u.official_id = o.id AND u.active = 1 WHERE o.id = ?`,
+         FROM officials o LEFT JOIN users u ON u.official_id = o.id AND u.is_active = 1 WHERE o.id = ?`,
     )
     .bind(officialId)
     .first<{ userId: string | null; email: string | null; phone: string | null }>();

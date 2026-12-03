@@ -2,14 +2,19 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { parseQuery, today } from "../lib/http";
-import { scopeCountry } from "../lib/access";
+import { assertCapability, isLeague, scopeCountry } from "../lib/access";
 import { csvResponse } from "../lib/csv";
-import { currentUser, staff } from "../middleware/auth";
+import { currentUser, staffOrLeague } from "../middleware/auth";
 
 export const reports = new Hono<AppEnv>();
 
 // Dashboards are for the people who run the competition; an official has their own space (403).
-reports.use("*", staff);
+reports.use("*", staffOrLeague);
+reports.use("*", async (c, next) => {
+  const user = currentUser(c);
+  if (isLeague(user)) assertCapability(user, "reports.view");
+  await next();
+});
 
 function addDays(date: string, days: number) {
   const d = new Date(`${date}T12:00:00Z`);
@@ -42,10 +47,10 @@ reports.get("/overview", async (c) => {
   const fix = only(cc, "f.country_code");
   const [workforce, byLevel, available, slots, byStatus, budget, perf, licences, fitness, overdue, top, bottom] = await db.batch<Record<string, unknown>>([
     db.prepare(
-      `SELECT SUM(kind = 'referee') AS referees, SUM(kind = 'assistant') AS assistants, SUM(status IN ('active','elite-pool','training')) AS active,
+      `SELECT SUM(official_type = 'referee') AS referees, SUM(official_type = 'assistant') AS assistants, SUM(status IN ('active','elite-pool','training')) AS active,
               SUM(status = 'suspended') AS suspended, SUM(status = 'training') AS training FROM officials WHERE status <> 'retired' ${offBare.sql}`,
     ).bind(...offBare.args),
-    db.prepare(`SELECT level, COUNT(*) AS n FROM officials WHERE status <> 'retired' ${offBare.sql} GROUP BY level`).bind(...offBare.args),
+    db.prepare(`SELECT grade AS level, COUNT(*) AS n FROM officials WHERE status <> 'retired' ${offBare.sql} GROUP BY grade`).bind(...offBare.args),
     db.prepare(
       `SELECT COUNT(*) AS n FROM officials o WHERE o.status IN ('active','elite-pool','training') ${off.sql}
           AND NOT EXISTS (SELECT 1 FROM availability a WHERE a.official_id = o.id AND a.date = ? AND a.state = 'unavailable')
@@ -61,15 +66,15 @@ reports.get("/overview", async (c) => {
               SUM(CASE WHEN p.status = 'paid' THEN p.total END) AS paid, SUM(CASE WHEN p.status = 'contested' THEN p.total END) AS contested
          FROM payments p JOIN fixtures f ON f.id = p.fixture_id WHERE p.status <> 'cancelled' ${fix.sql} GROUP BY p.currency`,
     ).bind(...fix.args),
-    db.prepare(`SELECT ROUND(AVG(rmcs_avg), 1) AS avgRating, ROUND(AVG(arps), 1) AS avgArps FROM officials WHERE kind = 'referee' AND status <> 'retired' ${offBare.sql}`).bind(...offBare.args),
+    db.prepare(`SELECT ROUND(AVG(rmcs_avg), 1) AS avgRating, ROUND(AVG(arps), 1) AS avgArps FROM officials WHERE official_type = 'referee' AND status <> 'retired' ${offBare.sql}`).bind(...offBare.args),
     db.prepare(`SELECT SUM(l.expires < ?) AS expired, SUM(l.expires BETWEEN ? AND ?) AS expiring FROM licences l JOIN officials o ON o.id = l.official_id WHERE 1 = 1 ${off.sql}`).bind(t, t, addDays(t, 90), ...off.args),
     db.prepare(`SELECT SUM(t.test1_result = 'failed' OR t.test2_result = 'failed') AS failed FROM fitness_tests t JOIN officials o ON o.id = t.official_id WHERE 1 = 1 ${off.sql}`).bind(...off.args),
     db.prepare(
       `SELECT COUNT(*) AS n FROM assessments a JOIN matches m ON m.id = a.match_id LEFT JOIN competitions c ON c.id = m.league_id
-        WHERE a.state = 'overdue' ${only(cc, "c.country_code").sql}`,
-    ).bind(...only(cc, "c.country_code").args),
-    db.prepare(`SELECT id, name, country_code AS countryCode, rmcs_avg AS rating, trend FROM officials WHERE kind = 'referee' AND status <> 'retired' ${offBare.sql} ORDER BY rmcs_avg DESC, id LIMIT 5`).bind(...offBare.args),
-    db.prepare(`SELECT id, name, country_code AS countryCode, rmcs_avg AS rating, trend FROM officials WHERE kind = 'referee' AND status <> 'retired' ${offBare.sql} ORDER BY rmcs_avg ASC, id LIMIT 5`).bind(...offBare.args),
+        WHERE a.state = 'overdue' ${only(cc, "c.country").sql}`,
+    ).bind(...only(cc, "c.country").args),
+    db.prepare(`SELECT id, full_name AS name, country_code AS countryCode, rmcs_avg AS rating, trend FROM officials WHERE official_type = 'referee' AND status <> 'retired' ${offBare.sql} ORDER BY rmcs_avg DESC, id LIMIT 5`).bind(...offBare.args),
+    db.prepare(`SELECT id, full_name AS name, country_code AS countryCode, rmcs_avg AS rating, trend FROM officials WHERE official_type = 'referee' AND status <> 'retired' ${offBare.sql} ORDER BY rmcs_avg ASC, id LIMIT 5`).bind(...offBare.args),
   ]);
   return c.json({
     asOf: t,
@@ -104,12 +109,12 @@ reports.get("/workload", async (c) => {
        SELECT d.official_id, d.role, f.date, f.status FROM designations d JOIN fixtures f ON f.id = d.fixture_id
         WHERE d.official_id IS NOT NULL AND d.state <> 'declined' AND f.date BETWEEN ? AND ? ${q.competition ? "AND f.competition_id = ?" : ""}
      )
-     SELECT o.id AS officialId, o.name, o.country_code AS countryCode, o.kind, o.status,
+     SELECT o.id AS officialId, o.full_name AS name, o.country_code AS countryCode, o.official_type AS kind, o.status,
             COUNT(ap.role) AS appointments, COALESCE(SUM(ap.role = 'R'), 0) AS asReferee,
             MAX(CASE WHEN ap.status = 'played' THEN ap.date END) AS lastDate, MIN(CASE WHEN ap.status = 'scheduled' THEN ap.date END) AS nextDate
        FROM officials o LEFT JOIN ap ON ap.official_id = o.id
       WHERE o.status <> 'retired' ${off.sql}
-      GROUP BY o.id ORDER BY appointments DESC, o.name`,
+      GROUP BY o.id ORDER BY appointments DESC, o.full_name`,
   )
     .bind(...args)
     .all<{ appointments: number } & Record<string, unknown>>();
@@ -158,7 +163,7 @@ reports.get("/fees", async (c) => {
   const cc = scopeCountry(user, q.country);
   // money is counted where it is paid: the country that runs the fixture
   const fix = only(cc, "f.country_code");
-  const expr = { official: "o.name", day: "f.date", city: "COALESCE(s.city, '')", competition: "f.competition_id" }[q.groupBy];
+  const expr = { official: "o.full_name", day: "f.date", city: "COALESCE(s.city, '')", competition: "f.competition_id" }[q.groupBy];
   const { results } = await c.env.DB.prepare(
     `SELECT ${expr} AS key, p.currency, COUNT(*) AS lines, SUM(p.total) AS total,
             SUM(CASE WHEN p.status = 'paid' THEN p.total ELSE 0 END) AS paid, SUM(CASE WHEN p.status = 'validated' THEN p.total ELSE 0 END) AS validated,
@@ -180,7 +185,7 @@ reports.get("/reconciliation", async (c) => {
   // the paying federation reconciles its own fixtures, whoever officiated them
   const fix = only(cc, "f.country_code");
   const { results } = await c.env.DB.prepare(
-    `SELECT f.id AS fixtureId, f.date, ht.name AS home, aw.name AS away, f.status AS fixtureStatus, d.role, o.name AS officialName, o.country_code AS countryCode,
+    `SELECT f.id AS fixtureId, f.date, ht.name AS home, aw.name AS away, f.status AS fixtureStatus, d.role, o.full_name AS officialName, o.country_code AS countryCode,
             d.state AS designation, p.status AS payment, p.total, p.currency,
             CASE WHEN p.id IS NULL AND f.status = 'played' AND d.state = 'confirmed' THEN 'played-not-billed'
                  WHEN p.status = 'paid' AND f.status <> 'played' THEN 'paid-not-played'
@@ -195,4 +200,91 @@ reports.get("/reconciliation", async (c) => {
   const issues = results.filter((r) => r.issue);
   if (q.format === "csv") return csvResponse("reconciliation.csv", issues);
   return c.json({ from: q.from, to: q.to, country: cc, checked: results.length, issues });
+});
+
+reports.get("/data-quality", async (c) => {
+  const user = currentUser(c);
+  const q = parseQuery(c, z.object({ country: rangeQuery.shape.country }));
+  const cc = scopeCountry(user, q.country);
+  const db = c.env.DB;
+  const off = only(cc, "country_code");
+  const stad = only(cc, "country");
+  const compFilter =
+    isLeague(user) && user.leagueId
+      ? {
+          sql: "AND m.league_id IN (SELECT competition_id FROM competition_delegations WHERE league_id = ? AND status = 'active')",
+          args: [user.leagueId],
+        }
+      : cc
+        ? { sql: "AND c.country = ?", args: [cc] }
+        : { sql: "", args: [] as string[] };
+
+  const [offStats, stadStats, fitnessStats, assessmentStats, posStats] = await db.batch<Record<string, number>>([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN lat IS NOT NULL AND lon IS NOT NULL THEN 1 ELSE 0 END) AS withCoords
+           FROM officials WHERE status <> 'retired' ${off.sql}`,
+      )
+      .bind(...off.args),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN lat IS NOT NULL AND lon IS NOT NULL THEN 1 ELSE 0 END) AS withCoords
+           FROM stadiums WHERE 1 = 1 ${stad.sql}`,
+      )
+      .bind(...stad.args),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS missingFitness
+           FROM officials o
+          WHERE o.status <> 'retired' ${only(cc, "o.country_code").sql}
+            AND NOT EXISTS (SELECT 1 FROM fitness_tests ft WHERE ft.official_id = o.id)`,
+      )
+      .bind(...only(cc, "o.country_code").args),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS filed,
+                SUM(CASE WHEN a.published = 1 THEN 1 ELSE 0 END) AS published
+           FROM assessments a
+           JOIN matches m ON m.id = a.match_id
+           LEFT JOIN competitions c ON c.id = m.league_id
+          WHERE a.state = 'filed' ${compFilter.sql}`,
+      )
+      .bind(...compFilter.args),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN mo.provenance = 'imported' THEN 1 ELSE 0 END) AS imported,
+                SUM(CASE WHEN mo.provenance <> 'imported' THEN 1 ELSE 0 END) AS manual
+           FROM match_officiating mo
+           JOIN matches m ON m.id = mo.match_id
+           LEFT JOIN competitions c ON c.id = m.league_id
+          WHERE 1 = 1 ${compFilter.sql}`,
+      )
+      .bind(...compFilter.args),
+  ]);
+
+  return c.json({
+    country: cc,
+    scope: isLeague(user) ? "league" : cc ? "federation" : "platform",
+    officials: {
+      total: Number(offStats.results[0]?.total ?? 0),
+      withCoords: Number(offStats.results[0]?.withCoords ?? 0),
+      missingFitness: Number(fitnessStats.results[0]?.missingFitness ?? 0),
+    },
+    stadiums: {
+      total: Number(stadStats.results[0]?.total ?? 0),
+      withCoords: Number(stadStats.results[0]?.withCoords ?? 0),
+    },
+    assessments: {
+      filed: Number(assessmentStats.results[0]?.filed ?? 0),
+      published: Number(assessmentStats.results[0]?.published ?? 0),
+    },
+    positioning: {
+      total: Number(posStats.results[0]?.total ?? 0),
+      imported: Number(posStats.results[0]?.imported ?? 0),
+      manual: Number(posStats.results[0]?.manual ?? 0),
+    },
+  });
 });

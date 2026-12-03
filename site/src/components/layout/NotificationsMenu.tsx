@@ -35,7 +35,7 @@ export function NotificationsMenu() {
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-red-600 px-1.5 text-[10px] font-bold text-white">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-green-700 px-1.5 text-[10px] font-bold text-white dark:bg-green-600">
             {unread}
           </span>
         )}
@@ -68,7 +68,7 @@ export function NotificationsMenu() {
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex gap-2.5 border-b border-line px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-red-500/10",
+                  "flex gap-2.5 border-b border-line px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-green-600/10",
                   !n.read && "bg-wash/[0.04]",
                 )}
               >

@@ -298,7 +298,7 @@ export function PitchScene() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.6, duration: 0.6, ease: EASE }}
       >
-        <span className="live-dot h-2 w-2 rounded-full bg-red-500" />
+        <span className="live-dot h-2 w-2 rounded-full bg-green-600" />
         {t("landing.pitch.live")}
         <span className="board text-white/80">
           <span ref={minuteRef}>63</span>&apos;
@@ -342,7 +342,7 @@ export function PitchScene() {
           {["KH", "AK", "MD"].map((x, i) => (
             <m.span
               key={x}
-              className="grid h-7 w-7 place-items-center rounded-full border-2 border-slate-900 bg-red-600 text-[10px] font-bold text-white"
+              className="grid h-7 w-7 place-items-center rounded-full border-2 border-slate-900 bg-green-700 text-[10px] font-bold text-white"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 2.8 + i * 0.15, type: "spring", stiffness: 400, damping: 14 }}

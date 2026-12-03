@@ -17,8 +17,8 @@ export function latestActivitySql(scopeSql: string) {
   return `SELECT cc, MAX(at) AS at FROM (
       SELECT f.country_code AS cc, MAX(MAX(f.created_at, COALESCE(f.published_at, f.created_at))) AS at FROM fixtures f GROUP BY f.country_code
       UNION ALL SELECT f.country_code, MAX(d.updated_at) FROM designations d JOIN fixtures f ON f.id = d.fixture_id GROUP BY f.country_code
-      UNION ALL SELECT c.country_code, MAX(m.updated_at) FROM matches m JOIN competitions c ON c.id = m.league_id GROUP BY c.country_code
-      UNION ALL SELECT c.country_code, MAX(a.updated_at) FROM assessments a JOIN matches m ON m.id = a.match_id JOIN competitions c ON c.id = m.league_id GROUP BY c.country_code
+      UNION ALL SELECT c.country, MAX(m.updated_at) FROM matches m JOIN competitions c ON c.id = m.league_id GROUP BY c.country
+      UNION ALL SELECT c.country, MAX(a.updated_at) FROM assessments a JOIN matches m ON m.id = a.match_id JOIN competitions c ON c.id = m.league_id GROUP BY c.country
     ) x WHERE at IS NOT NULL AND ${scopeSql} GROUP BY cc`;
 }
 

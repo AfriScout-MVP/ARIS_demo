@@ -27,7 +27,7 @@ const KIND: Record<string, { en: string; fr: string }> = {
 export async function documentExpiryAlerts(db: D1Database, t: string) {
   const { results } = await db
     .prepare(
-      `SELECT d.id, d.kind, d.expires_on AS expiresOn, m.filename, o.id AS officialId, o.name, o.country_code AS countryCode,
+      `SELECT d.id, d.kind, d.expires_on AS expiresOn, m.filename, o.id AS officialId, o.full_name AS name, o.country_code AS countryCode,
               CASE WHEN d.expires_on < ?1 THEN 'expired' ELSE 'soon' END AS threshold
          FROM documents d JOIN officials o ON o.id = d.official_id JOIN media_assets m ON m.id = d.media_id
         WHERE d.expires_on IS NOT NULL AND d.expires_on <= ?2 AND d.status <> 'rejected' AND o.status <> 'retired'

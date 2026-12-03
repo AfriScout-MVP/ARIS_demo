@@ -5,9 +5,9 @@ import { addPlayedMatch, get, makeWorld, post, put, type World } from "../helper
 let w: World;
 beforeAll(async () => {
   w = await makeWorld("RCA", "RCB");
-  await sql("UPDATE officials SET name = ? WHERE id = 'RCA-ref1'", '=HYPERLINK("http://evil.example","click")').run();
-  await sql("UPDATE officials SET name = ? WHERE id = 'RCA-ref2'", "+SUM(1+1)").run();
-  await sql("UPDATE officials SET name = ? WHERE id = 'RCB-ref1'", "Foreign Secret Name").run();
+  await sql("UPDATE officials SET full_name = ? WHERE id = 'RCA-ref1'", '=HYPERLINK("http://evil.example","click")').run();
+  await sql("UPDATE officials SET full_name = ? WHERE id = 'RCA-ref2'", "+SUM(1+1)").run();
+  await sql("UPDATE officials SET full_name = ? WHERE id = 'RCB-ref1'", "Foreign Secret Name").run();
 });
 
 describe("CSV exports", () => {
@@ -34,7 +34,7 @@ describe("CSV exports", () => {
     await put(w.seatA, "/fee-scales", { tier: "d1", role: "R", amount: 1000 });
     const { fixtureId } = await addPlayedMatch({ country: "RCA", competition: "RCA-d1", referee: "RCA-ref1" });
     await post(w.seatA, "/payments/generate", { fixtureId });
-    await sql("UPDATE officials SET name = '=cmd|calc' WHERE id = 'RCA-ref1'").run();
+    await sql("UPDATE officials SET full_name = '=cmd|calc' WHERE id = 'RCA-ref1'").run();
     const q = "from=2019-01-01&to=2030-01-01&format=csv";
     for (const [path, file] of [["absences", "absences.csv"], ["fees", "fees-by-official.csv"], ["fees?groupBy=day", "fees-by-day.csv"], ["reconciliation", "reconciliation.csv"]] as const) {
       const res = await get(w.seatA, `/reports/${path}${path.includes("?") ? "&" : "?"}${q}`);

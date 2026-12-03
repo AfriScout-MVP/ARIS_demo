@@ -7,7 +7,8 @@ import { Dialog } from "@/components/admin/Dialog";
 import { RowMenu, type MenuItem } from "@/components/admin/RowMenu";
 import { fieldMessage, FormError, SelectField, TextField } from "@/components/admin/fields";
 import { ErrorState, ListSkeleton } from "@/components/admin/states";
-import { listStadiums, listTeams } from "@/lib/api/admin";
+import { listCountries, listStadiums, listTeams } from "@/lib/api/admin";
+import { listCompetitions } from "@/lib/api/competitions";
 import { advanceFixture, createFixture, getConvocations, getFixtureHistory, recordResult, updateFixture, type FixturePatch } from "@/lib/api/fixtures";
 import { canRecordResult, nextStep, reasonNeeded, validateFixture, type FixtureErrors, type FixtureField, type FixtureValues } from "@/lib/fixtures/workflow";
 import { useAction, useResource } from "@/lib/admin/hooks";
@@ -112,18 +113,34 @@ export function FixtureDialog({ fixture, crew, defaultCountry, onClose, onDone }
   };
   const msg = (f: FixtureField) => fieldMessage(t, errors, serverFields, f);
 
-  const comps = useMemo(
-    () => competitions.filter((c) => c.isActive !== false && (!defaultCountry || c.countryCode === defaultCountry || c.countryCode === CAF)).sort((a, b) => a.name.localeCompare(b.name, locale)),
-    [defaultCountry, locale],
+  const countriesRes = useResource("countries|active", (signal) => listCountries(false, signal), creating && !defaultCountry);
+  const [pickedCountry, setPickedCountry] = useState(defaultCountry ?? "");
+  const activeCountry = defaultCountry ?? pickedCountry;
+
+  const compsRes = useResource(
+    `competitions|${activeCountry}`,
+    (signal) => listCompetitions(activeCountry, signal),
+    creating && activeCountry !== "",
   );
-  const comp = competitions.find((c) => c.id === values.competitionId);
-  const continental = comp?.countryCode === CAF;
+  const comps = useMemo(() => {
+    const rows = (compsRes.data ?? []).filter((c) => c.isActive !== false);
+    return [...rows].sort((a, b) => a.name.localeCompare(b.name, locale));
+  }, [compsRes.data, locale]);
+
+  const comp = comps.find((c) => c.id === values.competitionId) ?? competitions.find((c) => c.id === values.competitionId);
+  const compCountry = comp?.countryCode ?? "";
+  const continental = compCountry === CAF;
   const [homeCountry, setHomeCountry] = useState(defaultCountry ?? "");
   const [awayCountry, setAwayCountry] = useState(defaultCountry ?? "");
-  const domestic = comp && !continental ? comp.countryCode : "";
-  const stadiumCountry = fixture ? (fixture.countryCode === CAF ? "" : fixture.countryCode) : continental ? homeCountry : domestic;
+  const domestic = comp && !continental ? compCountry : "";
+  const stadiumCountry: string = fixture ? (fixture.countryCode === CAF ? "" : fixture.countryCode) : continental ? homeCountry : domestic;
   const stadiums = useResource(`stadiums|${stadiumCountry}`, (signal) => listStadiums(stadiumCountry, signal), stadiumCountry !== "");
-  const countryOptions = countries.filter((c) => c.active).map((c) => ({ value: c.code, label: countryName(c.code, locale) }));
+  const countryOptions = (countriesRes.data
+    ? countriesRes.data.map((c) => ({
+        value: c.code,
+        label: locale === "fr" ? c.nameFr : locale === "es" ? c.nameEs : locale === "de" ? c.nameDe : c.name,
+      }))
+    : countries.filter((c) => c.active).map((c) => ({ value: c.code, label: countryName(c.code, locale) })));
 
   const rescheduled = Boolean(fixture) && (values.date !== fixture!.date || values.time !== fixture!.kickoff || (values.stadiumId || null) !== (fixture!.stadiumId ?? null));
   const needsReason = fixture && crew ? reasonNeeded(fixture, crew, { closing: false, rescheduled }) : false;
@@ -185,6 +202,21 @@ export function FixtureDialog({ fixture, crew, defaultCountry, onClose, onDone }
       <FormError error={withFixtureWording(error)} />
       {creating && (
         <>
+          {!defaultCountry && (
+            <SelectField
+              label={t("admin.teams.country")}
+              value={pickedCountry}
+              onChange={(next) => {
+                setPickedCountry(next);
+                setHomeCountry(next === CAF ? "" : next);
+                setAwayCountry(next === CAF ? "" : next);
+                setValues((v) => ({ ...v, competitionId: "", homeTeamId: "", awayTeamId: "", stadiumId: "" }));
+              }}
+              options={[...countryOptions, { value: CAF, label: countryName(CAF, locale) }]}
+              placeholder={countriesRes.loading ? t("admin.common.loading") : t("admin.federations.chooseCountry")}
+              required
+            />
+          )}
           <SelectField
             label={t("fixtures.fields.competition")}
             value={values.competitionId}
@@ -194,8 +226,9 @@ export function FixtureDialog({ fixture, crew, defaultCountry, onClose, onDone }
               set("awayTeamId", "");
               set("stadiumId", "");
             }}
+            disabled={!activeCountry || compsRes.loading}
             options={comps.map((c) => ({ value: c.id, label: `${c.name} · ${c.season}` }))}
-            placeholder={t("fixtures.chooseCompetition")}
+            placeholder={!activeCountry ? t("admin.federations.chooseCountry") : compsRes.loading ? t("admin.common.loading") : t("fixtures.chooseCompetition")}
             error={msg("competitionId")}
             required
           />

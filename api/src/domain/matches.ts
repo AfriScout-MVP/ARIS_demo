@@ -6,7 +6,7 @@ import type { Localized } from "../lib/localized";
 
 /** Select the AfriScout-shaped row plus the team names, the competition's country and the ARIS analytics. */
 export const MATCH_SQL = `
-  SELECT m.id, m.fixture_id, m.league_id AS competition_id, c.country_code, m.season, m.matchday, m.match_date, m.venue, m.status,
+  SELECT m.id, m.fixture_id, m.league_id AS competition_id, c.country AS country_code, m.season, m.matchday, m.match_date, m.venue, m.status,
          m.home_score, m.away_score, m.attendance, m.weather_conditions, m.referee_id,
          ht.name AS home, at.name AS away,
          o.arps_for_match, o.rmcs, o.pressure_avg, o.physical, o.pressure_timeline, o.heat_points
@@ -45,8 +45,8 @@ export interface DecisionRow {
   id: string;
   match_id: string;
   minute: number;
-  type: string;
-  sub_event: string | null;
+  event_type: string;
+  subevent: string | null;
   outcome: string | null;
   description: string;
   initial_call: string;
@@ -56,7 +56,7 @@ export interface DecisionRow {
   pressure_index: number;
   distance: number;
   players: string;
-  tagged_by: string | null;
+  created_by_user_id: string | null;
 }
 
 /** "2–1", or "" until the score is known. */
@@ -66,8 +66,8 @@ export function toDecision(d: DecisionRow) {
   return {
     id: d.id,
     minute: d.minute,
-    eventType: d.type,
-    subEvent: d.sub_event,
+    eventType: d.event_type,
+    subEvent: d.subevent,
     outcome: d.outcome,
     description: json<Localized>(d.description, { fr: "", en: "" }),
     initialCall: d.initial_call,

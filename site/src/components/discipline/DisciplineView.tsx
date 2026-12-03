@@ -153,7 +153,7 @@ export function DisciplineView() {
                 )}
               >
                 {viewLabel(v)}
-                <span className={cn("tnum rounded-full px-1.5 text-xs", active ? "bg-black/20" : "bg-ink-3 text-chalk-faint")}>{count}</span>
+                <span className={cn("tnum rounded-full px-1.5 text-xs", active ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{count}</span>
               </button>
             );
           })}

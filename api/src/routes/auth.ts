@@ -8,7 +8,7 @@ import { auditStmt } from "../lib/audit";
 import { directMailStmt, drainOutbox, notifyStmts } from "../lib/notify";
 import { localized } from "../lib/localized";
 import { RESET_MINUTES, resetLink, resetMail } from "../domain/recovery-mail";
-import { LOGIN_SQL, SESSION_COOKIE, USER_SQL, currentUser, isUsable, toAuthUser, type UserRow } from "../middleware/auth";
+import { LOGIN_SQL, SESSION_COOKIE, USER_SQL, currentUser, isUsable, loadUserWorkspaces, toAuthUser, type UserRow } from "../middleware/auth";
 import { LOCALES } from "../env";
 
 export const SESSION_SECONDS = 12 * 60 * 60;
@@ -52,7 +52,11 @@ auth.post("/login", async (c) => {
     // One message for every failure: it must not reveal which accounts exist.
     throw new ApiError(401, "invalid_credentials", "Incorrect e-mail or password");
   }
-  const user = toAuthUser(row);
+  const workspaces = await loadUserWorkspaces(db, row.id);
+  const user = toAuthUser(row, workspaces);
+  if (row.role === "league" && !user.activeWorkspace) {
+    throw new ApiError(403, "no_active_workspace", "No active league workspace is assigned to this account");
+  }
 
   await db.batch([
     db.prepare("INSERT INTO login_attempts (email, ip, success) VALUES (?, ?, 1)").bind(email, ip),
@@ -101,11 +105,12 @@ auth.patch("/me", async (c) => {
   const body = await readJson(c, selfSchema);
   const db = c.env.DB;
   await db.batch([
-    db.prepare("UPDATE users SET name = COALESCE(?, name), locale = COALESCE(?, locale) WHERE id = ?").bind(body.name ?? null, body.locale ?? null, user.id),
+    db.prepare("UPDATE users SET full_name = COALESCE(?, full_name), preferred_language = COALESCE(?, preferred_language) WHERE id = ?").bind(body.name ?? null, body.locale ?? null, user.id),
     auditStmt(db, user, { action: "user.update_self", entity: "user", entityId: user.id, before: { name: user.name, locale: user.locale }, after: body, countryCode: user.country, ip: c.get("ip") }),
   ]);
   const row = await db.prepare(`${USER_SQL} WHERE u.id = ?`).bind(user.id).first<UserRow>();
-  return c.json({ user: toAuthUser(row!) });
+  const workspaces = await loadUserWorkspaces(db, user.id);
+  return c.json({ user: toAuthUser(row!, workspaces, c.req.header("x-workspace-org") ?? null) });
 });
 
 const changeSchema = z.object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema });
@@ -186,7 +191,11 @@ auth.post("/forgot", async (c) => {
 
   const row = await db.prepare(`${USER_SQL} WHERE u.email = ?`).bind(email).first<UserRow>();
   if (row && isUsable(row)) {
-    const user = toAuthUser(row);
+    const workspaces = await loadUserWorkspaces(db, row.id);
+  const user = toAuthUser(row, workspaces);
+  if (row.role === "league" && !user.activeWorkspace) {
+    throw new ApiError(403, "no_active_workspace", "No active league workspace is assigned to this account");
+  }
     const token = randomToken(32);
     const expiresAt = new Date(Date.now() + RESET_MINUTES * 60_000).toISOString();
     const origin = c.env.PUBLIC_ORIGIN || new URL(c.req.url).origin;
@@ -240,7 +249,11 @@ auth.post("/reset", async (c) => {
     await db.prepare("INSERT INTO auth_throttle (kind, email, ip) VALUES ('reset', NULL, ?)").bind(ip).run();
     throw new ApiError(400, "invalid_token", "This link is invalid or has expired. Ask for a new one.");
   }
-  const user = toAuthUser(row);
+  const workspaces = await loadUserWorkspaces(db, row.id);
+  const user = toAuthUser(row, workspaces);
+  if (row.role === "league" && !user.activeWorkspace) {
+    throw new ApiError(403, "no_active_workspace", "No active league workspace is assigned to this account");
+  }
   try {
     await db.batch([
       // consume first; if a concurrent request already did, the guard below aborts the whole batch

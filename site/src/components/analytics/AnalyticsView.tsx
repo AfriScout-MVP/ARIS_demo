@@ -262,7 +262,7 @@ function WorkloadPanel({ range }: { range: Range }) {
         </Card>
       ) : (
         <Card padded={false}>
-          <div className="scroll-x">
+          <div className="scroll-x" tabIndex={0}>
             <table className="w-full min-w-[720px] border-collapse">
               <thead>
                 <tr className="border-b border-line">
@@ -405,7 +405,7 @@ function FeesPanel({ range }: { range: Range }) {
             ))}
           </div>
           <Card padded={false}>
-            <div className="scroll-x">
+            <div className="scroll-x" tabIndex={0}>
               <table className="w-full min-w-[720px] border-collapse">
                 <thead>
                   <tr className="border-b border-line">
@@ -469,7 +469,7 @@ function ReconciliationPanel({ range }: { range: Range }) {
         </Card>
       ) : (
         <Card padded={false}>
-          <div className="scroll-x">
+          <div className="scroll-x" tabIndex={0}>
             <table className="w-full min-w-[760px] border-collapse">
               <thead>
                 <tr className="border-b border-line">

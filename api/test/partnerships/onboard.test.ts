@@ -62,7 +62,7 @@ describe("onboarding a federation", async () => {
     expect(emailTaken.json.error.code).toBe("email_taken");
     expect(await count("federations", "country = 'POE'")).toBe(0);
     expect(await count("users", "email = 'fresh@poe.org'")).toBe(0);
-    expect(await count("countries", "code = 'POE' AND active = 1")).toBe(0);
+    expect(await count("countries", "code = 'POE' AND is_active = 1")).toBe(0);
     expect((await call("GET", `/${id}`, w.admin)).json.partnership.stage).toBe("agreement_signed");
   });
 

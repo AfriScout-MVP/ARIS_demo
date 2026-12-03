@@ -24,7 +24,7 @@ describe("the referee-decision taxonomy", () => {
   it("enforces the top-level event_type vocabulary at the database level", async () => {
     await expect(
       sql(
-        `INSERT INTO match_decisions (id, match_id, minute, type, description, initial_call, var_review, final_call, confidence, pressure_index, distance, players)
+        `INSERT INTO match_decisions (id, match_id, minute, event_type, description, initial_call, var_review, final_call, confidence, pressure_index, distance, players)
          VALUES ('bad-type', ?, 10, 'not_a_real_type', '{}', 'given', 0, 'confirmed', 0, 0, 0, '[]')`,
         matchId,
       ).run(),
@@ -37,8 +37,8 @@ describe("the referee-decision taxonomy", () => {
       id: "legacy-1",
       match_id: "m-legacy",
       minute: 5,
-      type: "card",
-      sub_event: null,
+      event_type: "card",
+      subevent: null,
       outcome: null,
       description: "{}",
       initial_call: "given",
@@ -48,7 +48,7 @@ describe("the referee-decision taxonomy", () => {
       pressure_index: 0,
       distance: 0,
       players: "[]",
-      tagged_by: null,
+      created_by_user_id: null,
     });
     expect(legacy).toMatchObject({ id: "legacy-1", eventType: "card", subEvent: null, outcome: null });
   });

@@ -67,7 +67,7 @@ function CrewArt() {
       {crew.map((c, n) => (
         <div key={c.r} className="slot-empty relative grid place-items-center rounded-xl py-3">
           <m.span
-            className="grid h-10 w-10 place-items-center rounded-full bg-red-600 text-xs font-bold text-white shadow-[0_8px_20px_-8px_rgb(239_68_68/0.9)]"
+            className="grid h-10 w-10 place-items-center rounded-full bg-green-700 text-xs font-bold text-white shadow-[0_8px_20px_-8px_rgb(22_163_74/0.7)]"
             initial={{ y: -30, opacity: 0, scale: 0.6 }}
             whileInView={{ y: 0, opacity: 1, scale: 1 }}
             viewport={view}
@@ -99,7 +99,7 @@ function GridArt() {
       {bars.map((v, i) => (
         <div key={i} className="h-2 overflow-hidden rounded-full bg-ink-3">
           <m.div
-            className="h-full rounded-full bg-gradient-to-r from-red-500 to-amber-400"
+            className="h-full rounded-full bg-gradient-to-r from-green-600 to-amber-400"
             initial={{ width: 0 }}
             whileInView={{ width: `${v}%` }}
             viewport={view}
@@ -119,7 +119,7 @@ function TimelineArt() {
     <div className="relative h-14">
       <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
       <m.div
-        className="absolute left-0 top-1/2 h-px bg-red-500"
+        className="absolute left-0 top-1/2 h-px bg-green-600"
         initial={{ width: 0 }}
         whileInView={{ width: "100%" }}
         viewport={view}
@@ -182,7 +182,7 @@ function RingArt() {
 function CardsArt() {
   return (
     <div className="flex h-16 items-end justify-center gap-3 [perspective:400px]">
-      {["bg-amber-400", "bg-red-500"].map((c, i) => (
+      {["bg-amber-400", "bg-green-600"].map((c, i) => (
         <m.span
           key={c}
           className={`h-14 w-10 rounded-md ${c} shadow-[0_10px_20px_-10px_rgb(0_0_0/0.6)]`}

@@ -3,10 +3,10 @@ import { z } from "zod";
 import type { AppEnv } from "../env";
 import { ApiError, notFound, parseQuery, readJson, today, uuid } from "../lib/http";
 import { auditStmt } from "../lib/audit";
-import { assertActFor, assertCountry, assertReadOfficial, countryFilter, isAdmin, isStaff } from "../lib/access";
+import { assertActFor, assertCountry, assertReadOfficial, countryFilter, isAdmin, isLeague, isStaff } from "../lib/access";
 import { commitMedia, readUpload, type MediaKind } from "../lib/media";
 import { localParts } from "../lib/time";
-import { currentUser, staff } from "../middleware/auth";
+import { currentUser, staff, staffOrLeague } from "../middleware/auth";
 import { notifyStmts } from "../lib/notify";
 import { json, mediaUrl, toOfficialFile, type OfficialRow } from "../domain/mappers";
 
@@ -39,24 +39,25 @@ const listQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-officials.get("/", staff, async (c) => {
+officials.get("/", staffOrLeague, async (c) => {
   const user = currentUser(c);
   const q = parseQuery(c, listQuery);
-  const scope = countryFilter(user, "country_code");
+  const league = isLeague(user);
+  const scope = league && user.country ? { sql: "country_code = ?", params: [user.country] } : countryFilter(user, "country_code");
   const where = [scope.sql];
   const args: (string | number)[] = [...scope.params];
-  if (q.kind) (where.push("kind = ?"), args.push(q.kind));
+  if (q.kind) (where.push("official_type = ?"), args.push(q.kind));
   if (q.country) (where.push("country_code = ?"), args.push(q.country.toUpperCase()));
   if (q.status) (where.push("status = ?"), args.push(q.status));
   if (q.q) {
     const like = `%${q.q.replace(/[\\%_]/g, "\\$&")}%`;
-    where.push("(name LIKE ? ESCAPE '\\' OR matricule LIKE ? ESCAPE '\\')");
+    where.push("(full_name LIKE ? ESCAPE '\\' OR matricule LIKE ? ESCAPE '\\')");
     args.push(like, like);
   }
-  const { results } = await c.env.DB.prepare(`SELECT * FROM officials WHERE ${where.join(" AND ")} ORDER BY name, id LIMIT ? OFFSET ?`)
+  const { results } = await c.env.DB.prepare(`SELECT * FROM officials WHERE ${where.join(" AND ")} ORDER BY full_name, id LIMIT ? OFFSET ?`)
     .bind(...args, q.limit, q.offset)
     .all<OfficialRow>();
-  return c.json({ officials: results.map((r) => toOfficialFile(r, true)), limit: q.limit, offset: q.offset });
+  return c.json({ officials: results.map((r) => toOfficialFile(r, !league)), limit: q.limit, offset: q.offset });
 });
 
 const createSchema = z.object({
@@ -113,14 +114,14 @@ officials.post("/", staff, async (c) => {
   const insert = () =>
     db
       .prepare(
-        `INSERT INTO officials (id, kind, matricule, licence_no, name, initials, country_code, nationality, birth_date, city, region, league,
-           intervention_zones, disciplines, email, phone, level, status, var_qualified, years_active, bio)
+        `INSERT INTO officials (id, official_type, matricule, licence_number, full_name, initials, country_code, federation_id, nationality, birth_date, city, region, league,
+           intervention_zones, disciplines, email, phone, grade, status, var_qualified, years_active, bio)
          VALUES (?, ?, COALESCE(?, ? || printf('%04d', (SELECT COALESCE(MAX(CAST(substr(matricule, ?) AS INTEGER)), 0) + 1 FROM officials WHERE matricule LIKE ?))),
-                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                 ?, ?, ?, ?, (SELECT id FROM federations WHERE country = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id, b.kind, b.matricule ?? null, prefix, prefix.length + 1, `${prefix}%`,
-        b.licenceNo ?? null, b.name, initialsOf(b.name), country, b.nationality ?? null, b.birthDate ?? null, b.city ?? null,
+        b.licenceNo ?? null, b.name, initialsOf(b.name), country, country, b.nationality ?? null, b.birthDate ?? null, b.city ?? null,
         b.region ?? null, b.league ?? null, JSON.stringify(b.interventionZones), JSON.stringify(b.disciplines), b.email ?? null,
         b.phone ?? null, b.level, b.status, b.varQualified ? 1 : 0, b.yearsActive, JSON.stringify(b.bio ?? { fr: "", en: "" }),
       );
@@ -162,14 +163,15 @@ officials.get("/:id", async (c) => {
     ).bind(id),
     db.prepare("SELECT id, kind, subject, note, declared_at AS declaredAt FROM conflicts_of_interest WHERE official_id = ?").bind(id),
   ]);
+  const league = isLeague(user);
   return c.json({
-    // the caller is the official or their federation / an admin (assertReadOfficial refused everyone else): the whole file
-    official: toOfficialFile(row, true),
+    // League workspaces receive a minimal eligibility projection only; private documents & personal contacts remain hidden.
+    official: toOfficialFile(row, !league),
     licences: licences.results,
     fitness: fitness.results[0] ?? null,
     courses: (courses.results as Array<{ name: string }>).map((r) => ({ ...r, name: json(r.name, {}) })),
-    documents: (docs.results as Array<{ mediaId: string }>).map((d) => ({ ...d, url: mediaUrl(d.mediaId) })),
-    conflicts: conflicts.results,
+    documents: league ? [] : (docs.results as Array<{ mediaId: string }>).map((d) => ({ ...d, url: mediaUrl(d.mediaId) })),
+    conflicts: league ? [] : conflicts.results,
   });
 });
 
@@ -198,7 +200,7 @@ const patchSchema = z
 const SELF_FIELDS = new Set(["email", "phone", "city", "region", "interventionZones"]);
 
 const COLS: Record<string, string> = {
-  name: "name", level: "level", status: "status", licenceNo: "licence_no", nationality: "nationality", birthDate: "birth_date",
+  name: "full_name", level: "grade", status: "status", licenceNo: "licence_number", nationality: "nationality", birthDate: "birth_date",
   city: "city", region: "region", league: "league", email: "email", phone: "phone", varQualified: "var_qualified", yearsActive: "years_active",
 };
 
@@ -241,7 +243,7 @@ officials.patch("/:id", async (c) => {
         action: "official.update",
         entity: "official",
         entityId: id,
-        before: { name: before.name, level: before.level, status: before.status },
+        before: { name: before.full_name, level: before.grade, status: before.status },
         after: body,
         countryCode: access.countryCode,
         ip: c.get("ip"),
@@ -369,7 +371,7 @@ officials.put("/:id/availability", async (c) => {
   const b = await readJson(c, declareSchema);
   if (b.state === "unavailable" && !b.reason) throw new ApiError(422, "reason_required", "Say why you are unavailable (leave, work, injury or other)");
 
-  const exists = await db.prepare("SELECT name FROM officials WHERE id = ?").bind(id).first<{ name: string }>();
+  const exists = await db.prepare("SELECT full_name AS name FROM officials WHERE id = ?").bind(id).first<{ name: string }>();
   if (!exists) throw notFound("Official");
 
   // Declaring a day off that is already designated is allowed — but the federation must hear about it.

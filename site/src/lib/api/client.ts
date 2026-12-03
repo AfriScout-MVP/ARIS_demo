@@ -25,6 +25,27 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+const WORKSPACE_KEY = "aris_workspace_org";
+
+export function getWorkspaceOrg(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(WORKSPACE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setWorkspaceOrg(value: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) window.sessionStorage.setItem(WORKSPACE_KEY, value);
+    else window.sessionStorage.removeItem(WORKSPACE_KEY);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 export async function api<T>(path: string, { method = "GET", body, query, signal }: RequestOptions = {}): Promise<T> {
   const qs = query
     ? Object.entries(query)
@@ -33,6 +54,10 @@ export async function api<T>(path: string, { method = "GET", body, query, signal
         .join("&")
     : "";
   const url = `${API_BASE}/api/v1${path}${qs ? `?${qs}` : ""}`;
+  const ws = getWorkspaceOrg();
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (ws) headers["x-workspace-org"] = ws;
 
   let res: Response;
   try {
@@ -40,7 +65,7 @@ export async function api<T>(path: string, { method = "GET", body, query, signal
       method,
       // the session is an HttpOnly cookie; the browser attaches it
       credentials: "include",
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });

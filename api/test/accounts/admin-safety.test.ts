@@ -7,7 +7,7 @@ const create = (s: Awaited<ReturnType<typeof login>>, body: object) =>
 
 describe("administrator safety", () => {
   it("never leaves the platform without an active administrator", async () => {
-    await sql("UPDATE users SET active = 0 WHERE role = 'admin'").run(); // a clean slate for this assertion
+    await sql("UPDATE users SET is_active = 0 WHERE role = 'admin'").run(); // a clean slate for this assertion
     const aId = await addUser("root-a@aris.test", "admin");
     const bId = await addUser("root-b@aris.test", "admin");
     const a = await login("root-a@aris.test");
@@ -19,7 +19,7 @@ describe("administrator safety", () => {
     const demote = await patch(a, aId, { role: "federation", federationId: fed });
     expect(demote.status).toBe(409);
     // nothing changed, and no audit row claims it did
-    expect((await sql("SELECT role, active FROM users WHERE id = ?", aId).first<{ role: string; active: number }>())).toEqual({ role: "admin", active: 1 });
+    expect((await sql("SELECT role, is_active AS active FROM users WHERE id = ?", aId).first<{ role: string; active: number }>())).toEqual({ role: "admin", active: 1 });
     expect((await sql("SELECT COUNT(*) AS n FROM audit_log WHERE entity_id = ? AND action = 'user.update'", aId).first<{ n: number }>())!.n).toBe(0);
   });
 

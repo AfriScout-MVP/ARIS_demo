@@ -78,7 +78,7 @@ export interface CountryRow {
   capital: string;
   timezone: string;
   currency: string;
-  active: number;
+  is_active: number;
   sync_source: string;
   sync_health: string;
   last_sync_hours: number;
@@ -87,7 +87,7 @@ export interface CountryRow {
 }
 
 export const COUNTRY_SQL = `SELECT c.code, c.iso2, c.name, c.name_fr, c.name_es, c.name_de, c.flag, c.flag_media_id, c.zone, c.capital, c.timezone,
-       c.currency, c.active, c.sync_source, c.sync_health, c.last_sync_hours, f.code AS fed_code, f.name AS fed_name
+       c.currency, c.is_active, c.sync_source, c.sync_health, c.last_sync_hours, f.code AS fed_code, f.name AS fed_name
   FROM countries c LEFT JOIN federations f ON f.country = c.code`;
 
 /** The `Country` of the snapshot. Sync internals are only for admins and the country's own federation. */
@@ -108,7 +108,7 @@ export function toCountry(r: CountryRow, clubs: string[], viewer: AuthUser | nul
     capital: r.capital,
     timezone: r.timezone,
     currency: r.currency,
-    active: r.active === 1,
+    active: r.is_active === 1,
     clubs,
     ...(internals ? { syncSource: r.sync_source, syncHealth: r.sync_health, lastSyncHours: r.last_sync_hours } : {}),
   };
@@ -135,7 +135,7 @@ countries.get("/", async (c) => {
   const q = parseQuery(c, z.object({ all: z.enum(["1", "0"]).optional() }));
   const includeInactive = isAdmin(user) && q.all === "1";
   const [{ results }, clubs] = await Promise.all([
-    c.env.DB.prepare(`${COUNTRY_SQL} ${includeInactive ? "" : "WHERE c.active = 1"} ORDER BY c.name COLLATE NOCASE`).all<CountryRow>(),
+    c.env.DB.prepare(`${COUNTRY_SQL} ${includeInactive ? "" : "WHERE c.is_active = 1"} ORDER BY c.name COLLATE NOCASE`).all<CountryRow>(),
     clubsByCountry(c.env.DB),
   ]);
   return c.json({ countries: results.map((r) => toCountry(r, clubs.get(r.code) ?? [], user)) });
@@ -195,9 +195,9 @@ countries.patch("/:code", requireRole("admin"), async (c) => {
     const v = (b as Record<string, unknown>)[key];
     if (v !== undefined) (sets.push(`${col} = ?`), args.push(v as string));
   }
-  if (b.active !== undefined) (sets.push("active = ?"), args.push(b.active ? 1 : 0));
+  if (b.active !== undefined) (sets.push("is_active = ?"), args.push(b.active ? 1 : 0));
 
-  const action = b.active === undefined || (b.active ? 1 : 0) === before.active ? "country.update" : b.active ? "country.activate" : "country.deactivate";
+  const action = b.active === undefined || (b.active ? 1 : 0) === before.is_active ? "country.update" : b.active ? "country.activate" : "country.deactivate";
   try {
     await db.batch([
       db.prepare(`UPDATE countries SET ${sets.join(", ")} WHERE code = ?`).bind(...args, code),
@@ -205,7 +205,7 @@ countries.patch("/:code", requireRole("admin"), async (c) => {
         action,
         entity: "country",
         entityId: code,
-        before: { name: before.name, iso2: before.iso2, zone: before.zone, timezone: before.timezone, currency: before.currency, active: before.active === 1 },
+        before: { name: before.name, iso2: before.iso2, zone: before.zone, timezone: before.timezone, currency: before.currency, active: before.is_active === 1 },
         after: b,
         countryCode: code,
         ip: c.get("ip"),

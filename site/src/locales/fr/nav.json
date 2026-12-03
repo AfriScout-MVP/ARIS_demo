@@ -32,5 +32,8 @@
   "discipline": "Discipline",
   "adminCompetitions": "Compétitions",
   "analytics": "Tableaux de bord",
-  "adminGrid": "Grille d'évaluation"
+  "adminGrid": "Grille d'évaluation",
+  "adminLeagues": "Ligues",
+  "adminDelegations": "Délégations",
+  "adminPermissions": "Permissions"
 }

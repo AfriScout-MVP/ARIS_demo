@@ -154,7 +154,7 @@ export function LocaleToggle() {
                 onMouseMove={() => setActive(i)}
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-[10px] px-3 py-2 text-sm transition-colors",
-                  i === active ? "bg-red-500/10 text-chalk" : "text-chalk-dim",
+                  i === active ? "bg-green-600/10 text-chalk" : "text-chalk-dim",
                   selected && "font-semibold text-chalk",
                 )}
               >
@@ -162,7 +162,7 @@ export function LocaleToggle() {
                   {localeCodes[code]}
                 </span>
                 <span className="flex-1 truncate">{localeLabels[code]}</span>
-                {selected && <Check className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />}
+                {selected && <Check className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />}
               </li>
             );
           })}

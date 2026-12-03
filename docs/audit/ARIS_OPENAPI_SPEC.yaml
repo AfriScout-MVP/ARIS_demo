@@ -1,0 +1,814 @@
+openapi: 3.1.0
+info:
+  title: ARIS API
+  version: 1.0.0
+  description: >
+    OpenAPI 3.1 specification derived from verified route implementations in api/src/routes/.
+    Authentication uses HttpOnly cookie (aris_session) or Bearer JWT (HS256, 12h TTL).
+    All unsafe methods (POST, PUT, PATCH, DELETE) enforce same-origin checks in middleware/security.ts.
+servers:
+  - url: /api/v1
+    description: Version 1 API (same origin as static frontend)
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: aris_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    Localized:
+      type: object
+      required: [fr, en]
+      properties:
+        fr: { type: string }
+        en: { type: string }
+        es: { type: string }
+        de: { type: string }
+    SessionUser:
+      type: object
+      required: [id, email, name, role, locale, mustChangePassword]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { type: string, enum: [admin, federation, referee, tagger] }
+        officialId: { type: [string, "null"] }
+        federationId: { type: [string, "null"] }
+        federationCode: { type: [string, "null"] }
+        country: { type: [string, "null"] }
+        locale: { type: string, enum: [fr, en, es, de] }
+        mustChangePassword: { type: boolean }
+paths:
+  /api/health:
+    get:
+      summary: Liveness and D1 database check
+      security: []
+      servers: [{ url: / }]
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string }
+                  database: { type: string }
+  /public/summary:
+    get:
+      summary: Public landing page summary and 7-day federation activity counts
+      security: []
+      responses:
+        "200": { description: Summary payload }
+  /public/countries:
+    get:
+      summary: All countries for public contact form
+      security: []
+      responses:
+        "200": { description: Country list }
+  /public/contact:
+    post:
+      summary: Submit public demo/contact request
+      security: []
+      responses:
+        "202": { description: Accepted }
+        "422": { description: Validation error }
+        "429": { description: Rate limited }
+  /media/{id}:
+    get:
+      summary: Stream media asset from R2
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Binary file }
+        "304": { description: Not Modified }
+        "401": { description: Unauthenticated (private asset) }
+        "404": { description: Not found or unauthorized }
+  /auth/login:
+    post:
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/SessionUser" }
+        "401": { description: Invalid credentials }
+        "429": { description: Too many attempts }
+  /auth/logout:
+    post:
+      summary: Revoke current JWT and clear session cookie
+      responses:
+        "200": { description: Signed out }
+  /auth/me:
+    get:
+      summary: Current authenticated user
+      responses:
+        "200": { description: Session user }
+        "401": { description: Unauthenticated }
+    patch:
+      summary: Update own locale or display name
+      responses:
+        "200": { description: Updated user }
+  /auth/change-password:
+    post:
+      summary: Change own password (signs out all sessions)
+      responses:
+        "200": { description: Password changed }
+        "403": { description: Wrong current password }
+        "422": { description: Validation error / same password }
+        "429": { description: Too many attempts }
+  /auth/forgot:
+    post:
+      summary: Request password reset email
+      security: []
+      responses:
+        "202": { description: Generic accepted reply }
+  /auth/reset:
+    post:
+      summary: Complete password reset with one-time token
+      security: []
+      responses:
+        "200": { description: Password reset }
+        "400": { description: Invalid or expired token }
+  /snapshot:
+    get:
+      summary: Load full staff SPA snapshot (admin/federation)
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200": { description: Complete scoped snapshot }
+        "403": { description: Forbidden for referee/tagger }
+  /users:
+    get:
+      summary: List users in scope
+      responses: { "200": { description: User list } }
+    post:
+      summary: Create user account
+      responses: { "201": { description: Created } }
+  /users/{id}:
+    get:
+      summary: Get user by id
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: User } }
+    patch:
+      summary: Update user
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Updated } }
+  /users/{id}/reset-password:
+    post:
+      summary: Staff reset of user password
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Reset } }
+  /users/{id}/sign-out:
+    post:
+      summary: Revoke all sessions of user
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Signed out everywhere } }
+  /countries:
+    get: { summary: List countries, responses: { "200": { description: OK } } }
+    post: { summary: Add supported country (admin), responses: { "201": { description: Created } } }
+  /countries/{code}:
+    patch:
+      summary: Update country (admin)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /countries/{code}/flag:
+    put:
+      summary: Upload country flag (admin)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /federations:
+    get: { summary: List federations, responses: { "200": { description: OK } } }
+    post: { summary: Create federation (admin), responses: { "201": { description: Created } } }
+  /federations/{id}:
+    patch:
+      summary: Update/suspend federation (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /federations/{id}/logo:
+    put:
+      summary: Upload federation logo (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /competitions:
+    get: { summary: List competitions, responses: { "200": { description: OK } } }
+    post: { summary: Create competition, responses: { "201": { description: Created } } }
+  /competitions/{id}:
+    get:
+      summary: Get competition
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update competition
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete unused competition
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK }, "409": { description: In use } }
+  /teams:
+    get: { summary: List teams, responses: { "200": { description: OK } } }
+    post: { summary: Create team, responses: { "201": { description: Created } } }
+  /teams/{id}:
+    get:
+      summary: Get team
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update team
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete unused team
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK }, "409": { description: In use } }
+  /teams/{id}/logo:
+    put:
+      summary: Upload team crest
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /stadiums:
+    get: { summary: List stadiums, responses: { "200": { description: OK } } }
+    post: { summary: Create stadium, responses: { "201": { description: Created } } }
+  /stadiums/{id}:
+    get:
+      summary: Get stadium
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update stadium
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete unused stadium
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK }, "409": { description: In use } }
+  /stadiums/{id}/photo:
+    put:
+      summary: Upload stadium photo
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete stadium photo
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /officials:
+    get: { summary: List officials, responses: { "200": { description: OK } } }
+    post: { summary: Register official, responses: { "201": { description: Created } } }
+  /officials/{id}:
+    get:
+      summary: Get full official file
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update official
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete unused official (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK }, "409": { description: In use } }
+  /officials/{id}/documents:
+    post:
+      summary: Upload document or photo for official
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /officials/{id}/photo:
+    get:
+      summary: Redirect to official photo media
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "302": { description: Redirect } }
+  /officials/{id}/availability:
+    get:
+      summary: Get declared unavailability and designations
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    put:
+      summary: Declare unavailability dates
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /officials/{id}/availability/{date}:
+    delete:
+      summary: Withdraw declared date
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses: { "200": { description: OK } }
+  /officials/{id}/conflicts:
+    post:
+      summary: Declare conflict of interest
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /officials/{id}/conflicts/{conflictId}:
+    delete:
+      summary: Remove conflict of interest
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: conflictId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /officials/{id}/fitness:
+    get:
+      summary: Get official fitness test history
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /documents/{id}:
+    get:
+      summary: Download document
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Binary file } }
+    delete:
+      summary: Delete document
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /documents/{id}/status:
+    patch:
+      summary: Verify or reject document
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures:
+    get: { summary: List fixtures (cursor-paged), responses: { "200": { description: OK } } }
+    post: { summary: Create fixture, responses: { "201": { description: Created } } }
+  /fixtures/autofill:
+    post: { summary: Auto-fill empty/declined crew slots, responses: { "200": { description: OK } } }
+  /fixtures/autofill/undo:
+    post: { summary: Undo an auto-fill run, responses: { "200": { description: OK } } }
+  /fixtures/{id}:
+    get:
+      summary: Get fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete draft fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/postpone:
+    post:
+      summary: Postpone fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/cancel:
+    post:
+      summary: Cancel fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/unpublish:
+    post:
+      summary: Unpublish crew back to draft
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/candidates:
+    get:
+      summary: Ranked candidates for a role
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: role, in: query, required: true, schema: { type: string, enum: [R, AR1, AR2, FOURTH, VAR, AVAR, OBS] } }
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/history:
+    get:
+      summary: Designation and audit history for fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/designations/{role}:
+    put:
+      summary: Assign or replace official in slot
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: role, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK }, "409": { description: Ineligible or stale version } }
+    delete:
+      summary: Clear designation slot
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: role, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/designations/{role}/respond:
+    post:
+      summary: Accept or decline designation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: role, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/designations/confirm-all:
+    post:
+      summary: Confirm all pending slots on fixture
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/submit:
+    post:
+      summary: Submit crew for confirmation
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/validate:
+    post:
+      summary: Validate confirmed crew
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/publish:
+    post:
+      summary: Publish validated crew (convocation)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/convocations:
+    get:
+      summary: Get published crew contact sheet
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fixtures/{id}/result:
+    post:
+      summary: Record match result (creates matches row)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Match created } }
+    patch:
+      summary: Correct recorded match result
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Corrected } }
+  /matches:
+    get: { summary: List played matches, responses: { "200": { description: OK } } }
+  /matches/event-types:
+    get: { summary: Get referee decision taxonomy, responses: { "200": { description: OK } } }
+  /matches/{id}:
+    get:
+      summary: Get match details, decisions and heatPoints
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /matches/{id}/decisions:
+    post:
+      summary: Log referee decision (staff or tagger)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /matches/{id}/decisions/{decisionId}:
+    delete:
+      summary: Delete referee decision (staff or tagger)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: decisionId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /matches/{id}/officiating/{officialId}:
+    put:
+      summary: Record positioning, physical metrics, pressure timeline and weather
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: officialId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /evaluation-criteria:
+    get: { summary: Get evaluation grid criteria, responses: { "200": { description: OK } } }
+    put: { summary: Replace evaluation grid criteria (admin), responses: { "200": { description: OK } } }
+  /assessments:
+    get: { summary: List assessments, responses: { "200": { description: OK } } }
+    post: { summary: Create or file assessment, responses: { "201": { description: Created } } }
+  /assessments/{id}:
+    patch:
+      summary: Edit or file assessment
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /assessments/{id}/publish:
+    post:
+      summary: Release filed assessment to referee
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /assessments/{id}/comments:
+    get:
+      summary: Get comments on released assessment
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    post:
+      summary: Post comment, contest or staff response
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /assessment-comments:
+    get: { summary: Staff inbox for assessment comment threads, responses: { "200": { description: OK } } }
+  /dossiers:
+    get: { summary: List dossiers, responses: { "200": { description: OK } } }
+    post: { summary: Generate match dossier, responses: { "201": { description: Created } } }
+  /dossiers/{id}:
+    get:
+      summary: Get full printable dossier
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fee-scales:
+    get: { summary: List fee scales, responses: { "200": { description: OK } } }
+    put: { summary: Create or update fee scale, responses: { "200": { description: OK } } }
+  /fee-scales/{id}:
+    delete:
+      summary: Delete future-dated fee scale
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments:
+    get: { summary: List payments (JSON or CSV), responses: { "200": { description: OK } } }
+  /payments/generate:
+    post: { summary: Generate payment lines for validated fixture, responses: { "201": { description: Created }, "200": { description: None created } } }
+  /payments/{id}:
+    get:
+      summary: Get payment details
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Adjust unpaid payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments/{id}/correction:
+    post:
+      summary: Add append-only correction to paid line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /payments/{id}/receipts:
+    post:
+      summary: Upload payment receipt
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /payments/{id}/validate:
+    post:
+      summary: Validate payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments/{id}/pay:
+    post:
+      summary: Mark payment line as paid
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments/{id}/contest:
+    post:
+      summary: Contest unpaid payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments/{id}/resolve:
+    post:
+      summary: Resolve contested payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /payments/{id}/cancel:
+    post:
+      summary: Cancel unpaid payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /advances:
+    get: { summary: List advances, responses: { "200": { description: OK } } }
+    post: { summary: Request advance, responses: { "201": { description: Created } } }
+  /advances/{id}/decide:
+    post:
+      summary: Approve, pay, settle or reject advance
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /advances/{id}/settle:
+    post:
+      summary: Settle paid advance against unpaid payment line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /incidents:
+    get: { summary: List incidents, responses: { "200": { description: OK } } }
+    post: { summary: Report incident, responses: { "201": { description: Created } } }
+  /incidents/{id}:
+    get:
+      summary: Get incident
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update incident
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases:
+    get: { summary: List disciplinary cases, responses: { "200": { description: OK } } }
+    post: { summary: Open disciplinary case, responses: { "201": { description: Created } } }
+  /cases/{id}:
+    get:
+      summary: Get disciplinary case and defence
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases/{id}/hearing:
+    post:
+      summary: Schedule hearing
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases/{id}/decide:
+    post:
+      summary: Decide case or appeal
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases/{id}/appeal:
+    post:
+      summary: Appeal decided case
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases/{id}/close:
+    post:
+      summary: Close decided case
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /cases/{id}/defence:
+    get:
+      summary: Get written defence
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    post:
+      summary: File or update written defence (referee)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Filed }, "200": { description: Updated } }
+  /licences:
+    get: { summary: List licences, responses: { "200": { description: OK } } }
+    post: { summary: Add licence, responses: { "201": { description: Created } } }
+  /licences/{id}:
+    patch:
+      summary: Update or renew licence
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete licence (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /fitness/{officialId}:
+    put:
+      summary: Record fitness test
+      parameters: [{ name: officialId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /courses:
+    get: { summary: List courses, responses: { "200": { description: OK } } }
+    post: { summary: Create course, responses: { "201": { description: Created } } }
+  /courses/{id}:
+    get:
+      summary: Get course
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update course
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete or soft-close course
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /courses/{id}/enrol:
+    post:
+      summary: Enrol officials in course
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /courses/{id}/unenrol:
+    post:
+      summary: Unenrol officials from course
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /courses/{id}/complete:
+    post:
+      summary: Mark officials completed
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /courses/{id}/enrolments/{officialId}:
+    patch:
+      summary: Update enrolment state or examScore
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: officialId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: OK } }
+  /courses/{id}/enrolment:
+    post:
+      summary: Self-enrol (referee)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Enrolled } }
+    delete:
+      summary: Self-unenrol (referee)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Unenrolled } }
+  /me:
+    get: { summary: Referee personal dashboard, responses: { "200": { description: OK } } }
+  /me/designations:
+    get: { summary: Referee designations, responses: { "200": { description: OK } } }
+  /me/history:
+    get: { summary: Referee match history, responses: { "200": { description: OK } } }
+  /me/calendar.ics:
+    get: { summary: Referee RFC 5545 iCalendar feed, responses: { "200": { description: text/calendar } } }
+  /me/convocations/{fixtureId}:
+    get:
+      summary: Referee convocation for published fixture
+      parameters: [{ name: fixtureId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /me/earnings:
+    get: { summary: Referee earnings by season or year, responses: { "200": { description: OK } } }
+  /me/payments/{id}/slip:
+    get:
+      summary: Referee payment slip for paid line
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /me/advances/{id}:
+    delete:
+      summary: Withdraw requested advance
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /notifications:
+    get: { summary: List notifications, responses: { "200": { description: OK } } }
+  /notifications/read-all:
+    post: { summary: Mark all notifications read, responses: { "200": { description: OK } } }
+  /notifications/{id}/read:
+    post:
+      summary: Mark notification read
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /notifications/{id}:
+    delete:
+      summary: Dismiss notification
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /notifications/outbox:
+    get: { summary: View delivery outbox (staff), responses: { "200": { description: OK } } }
+  /notifications/outbox/{id}/retry:
+    post:
+      summary: Retry failed/dead outbox message (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: OK } }
+  /reports/overview:
+    get: { summary: Operational overview report, responses: { "200": { description: OK } } }
+  /reports/workload:
+    get: { summary: Official workload report (JSON/CSV), responses: { "200": { description: OK } } }
+  /reports/absences:
+    get: { summary: Absences/refusals/sanctions report (JSON/CSV), responses: { "200": { description: OK } } }
+  /reports/fees:
+    get: { summary: Fees report grouped by official/day/city/competition (JSON/CSV), responses: { "200": { description: OK } } }
+  /reports/reconciliation:
+    get: { summary: Match-to-payment reconciliation report (JSON/CSV), responses: { "200": { description: OK } } }
+  /audit:
+    get: { summary: Query append-only audit log (staff), responses: { "200": { description: OK } } }
+  /partnerships:
+    get: { summary: List partnerships (admin), responses: { "200": { description: OK } } }
+    post: { summary: Create partnership (admin), responses: { "201": { description: Created } } }
+  /partnerships/{id}:
+    get:
+      summary: Get partnership & events (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    patch:
+      summary: Update partnership (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete partnership (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /partnerships/{id}/stage:
+    post:
+      summary: Change partnership stage (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /partnerships/{id}/events:
+    post:
+      summary: Log partnership contact event (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Created } }
+  /partnerships/{id}/onboard:
+    post:
+      summary: Onboard signed partnership (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "201": { description: Onboarded } }
+  /partnerships/{id}/reopen:
+    post:
+      summary: Reopen closed partnership (admin)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: OK } }
+  /admin/run-jobs:
+    post:
+      summary: Trigger daily and frequent cron jobs on demand (admin)
+      responses: { "200": { description: Job summary } }

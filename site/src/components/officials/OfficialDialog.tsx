@@ -23,9 +23,11 @@ import {
   type OfficialField,
   type OfficialValues,
 } from "@/lib/officials/forms";
+import { listCountries } from "@/lib/api/admin";
 import { isAdmin } from "@/lib/admin/actor";
-import { useAction, useActor } from "@/lib/admin/hooks";
-import { countries, countryName, today } from "@/lib/store";
+import { useAction, useActor, useResource } from "@/lib/admin/hooks";
+import { countryLabel } from "@/lib/admin/labels";
+import { countryName, today } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { useLocale, useT, type TKey } from "@/lib/i18n/LocaleProvider";
 import { useToast } from "@/lib/toast/ToastProvider";
@@ -72,13 +74,13 @@ export function OfficialDialog({
   };
   const msg = (f: OfficialField) => fieldMessage(t, errors, serverFields, f);
 
+  const countriesRes = useResource("countries|active", (signal) => listCountries(false, signal), admin);
   const countryOptions = useMemo(
     () =>
-      countries
-        .filter((c) => c.active)
-        .map((c) => ({ value: c.code, label: countryName(c.code, locale) }))
+      (countriesRes.data ?? [])
+        .map((c) => ({ value: c.code, label: countryLabel(c, locale) }))
         .sort((a, b) => a.label.localeCompare(b.label, locale)),
-    [locale],
+    [countriesRes.data, locale],
   );
 
   const toggleDiscipline = (d: Discipline) =>

@@ -125,7 +125,7 @@ describe("staff notices are e-mailed too", async () => {
   const mate = await addUser("ob-mate@aris.test", "federation", { federationId: a.federationId });
   const b = await addFederationSeat("OBB");
   const closed = await addUser("ob-closed@aris.test", "federation", { federationId: a.federationId });
-  await sql("UPDATE users SET active = 0 WHERE id = ?", closed).run();
+  await sql("UPDATE users SET is_active = 0 WHERE id = ?", closed).run();
   const adm = await addUser("ob-admin@aris.test", "admin");
   await addOfficial("ob-off", "OBA");
   const ref = await addUser("ob-ref@aris.test", "referee", { officialId: "ob-off" });

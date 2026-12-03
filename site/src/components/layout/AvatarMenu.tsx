@@ -31,16 +31,16 @@ export function AvatarMenu() {
   }, []);
 
   const linkClass =
-    "block rounded-[10px] px-3 py-2 text-sm text-chalk-dim transition-colors hover:bg-red-500/10 hover:text-chalk";
+    "block rounded-[10px] px-3 py-2 text-sm text-chalk-dim transition-colors hover:bg-green-600/10 hover:text-chalk";
 
   return (
     <div className="relative" ref={ref}>
-      {/* The admin header's avatar: a red→orange disc with the initial. */}
+      {/* The admin header's avatar: ScoutIQ green disc with the initial. */}
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={name || t("common.account")}
-        className="flex h-9 w-9 items-center justify-center rounded-[32%] bg-red-600 text-sm font-semibold text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-[32%] bg-green-700 text-sm font-semibold text-white dark:bg-green-600"
       >
         {name.charAt(0).toUpperCase()}
       </button>
@@ -86,7 +86,7 @@ export function AvatarMenu() {
                 setOpen(false);
                 setChanging(true);
               }}
-              className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-chalk-dim transition-colors hover:bg-red-500/10 hover:text-chalk"
+              className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-chalk-dim transition-colors hover:bg-green-600/10 hover:text-chalk"
             >
               <KeyRound size={14} />
               {t("auth.changePassword.menu")}

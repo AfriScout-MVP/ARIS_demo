@@ -14,7 +14,7 @@ const nextIso2 = () => {
 export async function addCountry(code: string, opts: { zone?: string; active?: boolean; timezone?: string; currency?: string } = {}) {
   await db()
     .prepare(
-      `INSERT OR IGNORE INTO countries (code, iso2, name, name_fr, name_es, name_de, flag, zone, capital, timezone, currency, active, sync_source, sync_health)
+      `INSERT OR IGNORE INTO countries (code, iso2, name, name_fr, name_es, name_de, flag, zone, capital, timezone, currency, is_active, sync_source, sync_health)
        VALUES (?, ?, ?, ?, ?, ?, '🏳️', ?, 'Capital', ?, ?, ?, 'COMET', 'healthy')`,
     )
     .bind(code, nextIso2(), code, `${code} fr`, `${code} es`, `${code} de`, opts.zone ?? "UNAF", opts.timezone ?? "UTC", opts.currency ?? "XOF", opts.active === false ? 0 : 1)
@@ -49,7 +49,7 @@ export async function addStadium(name: string, city: string, country: string) {
 export async function addCompetition(id: string, country: string, opts: { tier?: string; varEnabled?: boolean; season?: string } = {}) {
   if (country !== "CAF") await addCountry(country);
   await db()
-    .prepare("INSERT INTO competitions (id, country_code, name, tier, gender, season, matchdays, current_matchday, var_enabled, weight) VALUES (?, ?, ?, ?, 'M', ?, 30, 1, ?, 1)")
+    .prepare("INSERT INTO competitions (id, country, name, tier, gender, season, matchdays, current_matchday, var_enabled, weight) VALUES (?, ?, ?, ?, 'M', ?, 30, 1, ?, 1)")
     .bind(id, country, `League ${id}`, opts.tier ?? "d1", opts.season ?? "2026/2027", opts.varEnabled ? 1 : 0)
     .run();
 }
@@ -62,7 +62,7 @@ export async function addOfficial(
   await addCountry(country);
   await db()
     .prepare(
-      "INSERT INTO officials (id, kind, name, initials, country_code, level, status, var_qualified, rmcs_avg, fitness) VALUES (?, ?, ?, 'XX', ?, 'National D1', ?, ?, ?, 85)",
+      "INSERT INTO officials (id, official_type, full_name, initials, country_code, grade, status, var_qualified, rmcs_avg, fitness) VALUES (?, ?, ?, 'XX', ?, 'National D1', ?, ?, ?, 85)",
     )
     .bind(id, o.kind ?? "referee", `Official ${id}`, country, o.status ?? "active", o.varQualified ? 1 : 0, o.rating ?? 80)
     .run();
@@ -106,7 +106,7 @@ export async function addFixture(
 export async function addUser(email: string, role: "admin" | "federation" | "referee" | "tagger", o: { officialId?: string; federationId?: string; locale?: string } = {}) {
   const id = uid("user");
   await db()
-    .prepare("INSERT INTO users (id, email, name, role, official_id, federation_id, locale, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .prepare("INSERT INTO users (id, email, full_name, role, official_id, federation_id, preferred_language, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(id, email, email.split("@")[0], role, o.officialId ?? null, o.federationId ?? null, o.locale ?? "fr", await hashPassword(PASSWORD))
     .run();
   return id;

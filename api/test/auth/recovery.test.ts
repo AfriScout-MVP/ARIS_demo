@@ -28,7 +28,7 @@ describe("forgot password", () => {
   it("answers the same 202 for a known, an unknown and a closed account, and mails only the known one", async () => {
     const known = await account();
     const closed = await account();
-    await sql("UPDATE users SET active = 0 WHERE id = ?", closed.id).run();
+    await sql("UPDATE users SET is_active = 0 WHERE id = ?", closed.id).run();
     const a = await forgot(known.email);
     const b = await forgot(`nobody-${uid("x")}@aris.test`);
     const c = await forgot(closed.email);

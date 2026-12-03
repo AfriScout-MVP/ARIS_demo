@@ -24,6 +24,7 @@
   "sightLineNote": "La línea discontinua une la posición del árbitro con la decisión: su longitud es la distancia medida. {n} decisiones se tomaron a más de 20 m.",
   "diagonalNote": "La diagonal es el pasillo que el árbitro debe mantener. Cada decisión tomada fuera de él cuesta ángulo de visión: es el vínculo directo entre colocación y acierto.",
   "amberNote": "Las barras ámbar son las decisiones revocadas tras la revisión.",
+  "provenanceNote": "Muestras manuales o importadas (105 × 68 m). Las líneas de visión en el campo son proyecciones ilustrativas según minuto y distancia — no seguimiento automático por cámara o GPS.",
   "form": {
     "open": "Registrar colocación",
     "title": "Registrar colocación",

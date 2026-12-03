@@ -17,7 +17,7 @@ officialRemoval.delete("/:id", requireRole("admin"), async (c) => {
   const user = currentUser(c);
   const db = c.env.DB;
   const id = c.req.param("id");
-  const row = await db.prepare("SELECT id, name, kind, country_code AS countryCode, status FROM officials WHERE id = ?").bind(id).first<{ id: string; name: string; kind: string; countryCode: string; status: string }>();
+  const row = await db.prepare("SELECT id, full_name AS name, official_type AS kind, country_code AS countryCode, status FROM officials WHERE id = ?").bind(id).first<{ id: string; name: string; kind: string; countryCode: string; status: string }>();
   if (!row) throw notFound("Official");
   const use = (await db
     .prepare(

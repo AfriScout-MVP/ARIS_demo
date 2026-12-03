@@ -101,7 +101,7 @@ function ThemeButton() {
   const { theme, toggle } = useTheme();
   const label = t(theme === "dark" ? "landing.nav.themeLight" : "landing.nav.themeDark");
   return (
-    <button type="button" onClick={toggle} title={label} aria-label={label} className="grid h-10 w-10 place-items-center rounded-lg text-chalk-dim transition-colors hover:bg-red-500/10 hover:text-chalk">
+    <button type="button" onClick={toggle} title={label} aria-label={label} className="grid h-10 w-10 place-items-center rounded-lg text-chalk-dim transition-colors hover:bg-green-600/10 hover:text-chalk">
       <AnimatePresence mode="wait" initial={false}>
         <m.span key={theme} initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 90, opacity: 0, scale: 0.6 }} transition={{ duration: 0.25 }}>
           {theme === "dark" ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
@@ -120,7 +120,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
 
   return (
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", solid ? "border-b border-line bg-ink-0/90 backdrop-blur-md" : "border-b border-transparent")}>
-      <a href="#top" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-lg focus:bg-red-600 focus:px-3 focus:py-2 focus:text-white">
+      <a href="#top" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-lg focus:bg-green-700 focus:px-3 focus:py-2 focus:text-white">
         {t("landing.skip")}
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -135,7 +135,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
           {SECTIONS.map((s) => (
             <button key={s} type="button" onClick={() => scrollToId(s)} className="group relative rounded-lg px-3 py-2 text-sm text-chalk-dim transition-colors hover:text-chalk">
               {t(`landing.nav.${s}` as TKey)}
-              <span className="absolute inset-x-3 bottom-1 h-px origin-left scale-x-0 bg-red-500 transition-transform duration-300 group-hover:scale-x-100" />
+              <span className="absolute inset-x-3 bottom-1 h-px origin-left scale-x-0 bg-green-600 transition-transform duration-300 group-hover:scale-x-100" />
             </button>
           ))}
         </nav>
@@ -148,7 +148,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
           <button
             type="button"
             onClick={onSignIn}
-            className="ml-1 hidden h-10 items-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-[0_6px_14px_-8px_rgba(185,28,28,0.8)] transition-colors hover:bg-red-700 sm:inline-flex"
+            className="ml-1 hidden h-10 items-center gap-1.5 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white shadow-[0_6px_14px_-8px_rgba(185,28,28,0.8)] transition-colors hover:bg-green-800 sm:inline-flex"
           >
             {t("landing.nav.signIn")}
           </button>
@@ -191,7 +191,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
                   setMenu(false);
                   onSignIn();
                 }}
-                className="h-11 flex-1 rounded-lg bg-red-600 text-sm font-semibold text-white"
+                className="h-11 flex-1 rounded-lg bg-green-700 text-sm font-semibold text-white"
               >
                 {t("landing.nav.signIn")}
               </button>
@@ -241,7 +241,7 @@ function Hero({ onSignIn }: { onSignIn: () => void }) {
               <button
                 type="button"
                 onClick={onSignIn}
-                className="group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-red-600 px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(220,38,38,0.9)] transition-colors hover:bg-red-700"
+                className="group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-green-700 px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(21,128,61,0.7)] transition-colors hover:bg-green-800"
               >
                 <span aria-hidden className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {t("landing.hero.primary")}
@@ -296,7 +296,7 @@ export function Federations({ summary }: { summary: PublicSummary | null }) {
           <Reveal key={c.code} delay={i * 0.08} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
             <Spotlight
               as="div"
-              className="flex h-full items-center gap-4 rounded-2xl border border-line bg-ink-2 py-3 pl-3 pr-4 shadow-sm transition-colors hover:border-red-500/40"
+              className="flex h-full items-center gap-4 rounded-2xl border border-line bg-ink-2 py-3 pl-3 pr-4 shadow-sm transition-colors hover:border-green-600/40"
             >
               {c.flagUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- static export, a small public SVG from the API
@@ -308,7 +308,7 @@ export function Federations({ summary }: { summary: PublicSummary | null }) {
                 <span className="block font-semibold text-chalk">{countryName(c, locale)}</span>
                 {c.federationName && <span className="block text-xs text-chalk-dim">{c.federationName}</span>}
               </span>
-              {c.federation && <span className="mono ml-auto rounded-md bg-ink-4 px-1.5 py-0.5 text-[11px] text-chalk-faint">{c.federation}</span>}
+              {c.federation && <span className="mono ml-auto rounded-md bg-ink-4 px-1.5 py-0.5 text-[11px] text-chalk-dim">{c.federation}</span>}
             </Spotlight>
           </Reveal>
         ))}
@@ -335,7 +335,7 @@ export function Figures({ summary }: { summary: PublicSummary | null }) {
         {items.map((it, i) => (
           <Reveal key={it.key} delay={i * 0.08} className="bg-ink-0">
             <div className="group relative h-full p-6 sm:p-8">
-              <span aria-hidden className="absolute left-0 top-0 h-[3px] w-0 bg-red-500 transition-all duration-500 group-hover:w-full" />
+              <span aria-hidden className="absolute left-0 top-0 h-[3px] w-0 bg-green-600 transition-all duration-500 group-hover:w-full" />
               <Counter value={it.value} className="board block text-5xl text-chalk sm:text-6xl" />
               <p className="mt-2 text-sm text-chalk-dim hyphens-auto">{t(it.key)}</p>
             </div>
@@ -384,9 +384,9 @@ function Modules() {
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.7, delay: (i % 4) * 0.08, ease: EASE }}
           >
-            <Spotlight className="panel group flex h-full flex-col justify-between gap-6 rounded-3xl border border-line bg-ink-2 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-red-500/40">
+            <Spotlight className="panel group flex h-full flex-col justify-between gap-6 rounded-3xl border border-line bg-ink-2 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-green-600/40">
               <div>
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-red-500/10 text-red-500 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-green-600/10 text-green-600 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110">
                   <Icon size={20} />
                 </span>
                 <h3 className="mt-4 text-lg font-bold text-chalk">{t(`landing.modules.${key}.title` as TKey)}</h3>
@@ -424,13 +424,13 @@ function Workflow() {
         <ol ref={ref} className="relative mt-16 grid gap-10 lg:grid-cols-5 lg:gap-6">
           {/* the rail: vertical on phones, horizontal on desktop */}
           <span aria-hidden className="absolute bottom-0 left-[23px] top-0 w-px bg-line lg:left-0 lg:right-0 lg:top-[23px] lg:h-px lg:w-auto" />
-          <m.span aria-hidden style={{ scaleY: progress }} className="absolute bottom-0 left-[23px] top-0 w-px origin-top bg-gradient-to-b from-red-500 via-amber-400 to-green-500 lg:hidden" />
-          <m.span aria-hidden style={{ scaleX: progress }} className="absolute left-0 right-0 top-[23px] hidden h-px origin-left bg-gradient-to-r from-red-500 via-amber-400 to-green-500 lg:block" />
+          <m.span aria-hidden style={{ scaleY: progress }} className="absolute bottom-0 left-[23px] top-0 w-px origin-top bg-gradient-to-b from-green-600 via-amber-400 to-green-500 lg:hidden" />
+          <m.span aria-hidden style={{ scaleX: progress }} className="absolute left-0 right-0 top-[23px] hidden h-px origin-left bg-gradient-to-r from-green-600 via-amber-400 to-green-500 lg:block" />
           {STEPS.map(({ key, icon: Icon }, i) => (
             <Step key={key} index={i} progress={progress}>
               <span className="relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-line bg-ink-2 text-chalk shadow-sm">
                 <Icon size={20} />
-                <span className="board absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-red-600 text-[10px] text-white">{i + 1}</span>
+                <span className="board absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-green-700 text-[10px] text-white">{i + 1}</span>
               </span>
               <div>
                 <h3 className="text-lg font-bold text-chalk">{t(`landing.workflow.${key}.title` as TKey)}</h3>
@@ -458,7 +458,7 @@ function Step({ children, index, progress }: { children: React.ReactNode; index:
 /* ─── roles ──────────────────────────────────────────────────────────────── */
 
 const ROLES: { key: "admin" | "federation" | "referee"; icon: IconType; tint: string }[] = [
-  { key: "admin", icon: Shield, tint: "from-red-600 to-red-500" },
+  { key: "admin", icon: Shield, tint: "from-green-700 to-green-600" },
   { key: "federation", icon: Landmark, tint: "from-amber-500 to-amber-400" },
   { key: "referee", icon: Whistle, tint: "from-green-600 to-green-500" },
 ];
@@ -527,17 +527,17 @@ function Security({ summary }: { summary: PublicSummary | null }) {
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2">
         <div>
           <SectionHead eyebrow={t("landing.security.eyebrow")} title={t("landing.security.title")} lead={t("landing.security.lead")} />
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {TRUST.map(({ key, icon: Icon }, i) => (
               <Reveal key={key} delay={i * 0.08}>
-                <Spotlight as="div" className="h-full rounded-2xl border border-line bg-ink-2 p-5 transition-colors hover:border-red-500/40">
-                  <Icon size={20} className="text-red-500" />
+                <Spotlight as="div" className="h-full rounded-2xl border border-line bg-ink-2 p-5 transition-colors hover:border-green-600/40">
+                  <Icon size={20} className="text-green-600" />
                   <h3 className="mt-3 font-bold text-chalk">{t(`landing.security.${key}.title` as TKey)}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-chalk-dim">{t(`landing.security.${key}.body` as TKey)}</p>
                 </Spotlight>
               </Reveal>
             ))}
-          </ul>
+          </div>
         </div>
 
         <Reveal delay={0.15}>
@@ -546,7 +546,7 @@ function Security({ summary }: { summary: PublicSummary | null }) {
             <div className="panel relative overflow-hidden rounded-3xl border border-line bg-ink-2">
               <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                 <span className="flex items-center gap-2 text-sm font-semibold text-chalk">
-                  <History size={16} className="text-red-500" />
+                  <History size={16} className="text-green-600" />
                   audit_log
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-chalk-faint">
@@ -558,7 +558,7 @@ function Security({ summary }: { summary: PublicSummary | null }) {
                 <ul className="animate-[feed_16s_linear_infinite] space-y-2 p-4 motion-reduce:animate-none">
                   {[...FEED, ...FEED].map((e, i) => (
                     <li key={i} aria-hidden={i >= FEED.length} className="flex items-center gap-3 rounded-xl border border-line bg-ink-3/60 px-3 py-2.5">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-red-500/10 text-red-500">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-green-600/10 text-green-600">
                         <Scale size={13} />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-xs text-chalk">{actionLabel(t, e.action)}</span>
@@ -620,13 +620,13 @@ function Languages() {
             transition={{ duration: 0.7, ease: EASE }}
           >
             {w.word}
-            <sup className="mono ml-2 align-super text-sm font-medium text-red-500 sm:text-base">{w.lang}</sup>
+            <sup className="mono ml-2 align-super text-sm font-medium text-green-700 dark:text-green-400 sm:text-base">{w.lang}</sup>
           </m.span>
         </AnimatePresence>
       </div>
       <div className="mt-6 flex justify-center gap-2">
         {WORDS.map((x, j) => (
-          <span key={x.lang} className={cn("h-1.5 rounded-full transition-all duration-500", j === i ? "w-8 bg-red-500" : "w-1.5 bg-line-strong")} />
+          <span key={x.lang} className={cn("h-1.5 rounded-full transition-all duration-500", j === i ? "w-8 bg-green-600" : "w-1.5 bg-line-strong")} />
         ))}
       </div>
     </section>
@@ -640,7 +640,7 @@ function FinalCall({ onSignIn }: { onSignIn: () => void }) {
   return (
     <section className="px-4 pb-24 sm:px-6">
       <Reveal className="mx-auto max-w-7xl">
-        <div className="relative isolate overflow-hidden rounded-[32px] bg-red-600 px-6 py-16 text-center text-white sm:px-16 sm:py-24">
+        <div className="relative isolate overflow-hidden rounded-[32px] bg-green-700 px-6 py-16 text-center text-white sm:px-16 sm:py-24">
           <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.07)_0_2px,transparent_2px_26px)]" />
           {/* still light and shade in the red itself: gradients, no blur, nothing moving */}
           <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_70%_at_0%_0%,rgb(255_255_255/0.16),transparent_70%),radial-gradient(ellipse_60%_70%_at_100%_100%,rgb(127_29_29/0.55),transparent_70%)]" />
@@ -655,12 +655,12 @@ function FinalCall({ onSignIn }: { onSignIn: () => void }) {
             <Mark size={56} />
           </m.div>
           <h2 className="mx-auto max-w-3xl font-display text-[clamp(1.75rem,6vw,3rem)] font-extrabold leading-tight hyphens-auto">{t("landing.cta.title")}</h2>
-          <p className="mx-auto mt-4 max-w-xl text-white/85 sm:text-lg">{t("landing.cta.lead")}</p>
+          <p className="mx-auto mt-4 max-w-xl text-white sm:text-lg">{t("landing.cta.lead")}</p>
           <Magnetic className="mt-9">
             <button
               type="button"
               onClick={onSignIn}
-              className="group inline-flex h-13 items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-bold text-red-700 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.55)] transition-transform hover:scale-[1.03]"
+              className="group inline-flex h-13 items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-bold text-green-700 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.55)] transition-transform hover:scale-[1.03]"
             >
               {t("landing.cta.button")}
               <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -688,7 +688,7 @@ function Footer() {
         </div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label={t("landing.nav.menu")}>
           {SECTIONS.map((s) => (
-            <button key={s} type="button" onClick={() => scrollToId(s)} className="text-sm text-chalk-dim transition-colors hover:text-chalk">
+            <button key={s} type="button" onClick={() => scrollToId(s)} className="min-h-6 py-1 text-sm text-chalk-dim transition-colors hover:text-chalk">
               {t(`landing.nav.${s}` as TKey)}
             </button>
           ))}
@@ -769,7 +769,7 @@ function SignInSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
                   <span className="mt-1 block text-[11px] leading-none text-chalk-faint">{t("common.by")}</span>
                 </span>
               </span>
-              <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-10 w-10 place-items-center rounded-lg text-chalk-dim hover:bg-red-500/10 hover:text-chalk">
+              <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-10 w-10 place-items-center rounded-lg text-chalk-dim hover:bg-green-600/10 hover:text-chalk">
                 <X size={18} />
               </button>
             </div>

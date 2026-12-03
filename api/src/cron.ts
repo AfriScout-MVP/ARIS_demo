@@ -36,15 +36,15 @@ export async function recordPerformanceHistory(db: D1Database, month: string) {
     db
       .prepare(
         `INSERT OR REPLACE INTO performance_history (month, country_code, avg_arps, officials)
-         SELECT ?, '', ROUND(AVG(arps), 1), COUNT(*) FROM officials WHERE kind = 'referee' AND status <> 'retired' AND arps > 0 HAVING COUNT(*) > 0`,
+         SELECT ?, '', ROUND(AVG(arps), 1), COUNT(*) FROM officials WHERE official_type = 'referee' AND status <> 'retired' AND arps > 0 HAVING COUNT(*) > 0`,
       )
       .bind(month),
     db
       .prepare(
         `INSERT OR REPLACE INTO performance_history (month, country_code, avg_arps, officials)
          SELECT ?, o.country_code, ROUND(AVG(o.arps), 1), COUNT(*)
-           FROM officials o JOIN countries c ON c.code = o.country_code AND c.active = 1
-          WHERE o.kind = 'referee' AND o.status <> 'retired' AND o.arps > 0 GROUP BY o.country_code`,
+           FROM officials o JOIN countries c ON c.code = o.country_code AND c.is_active = 1
+          WHERE o.official_type = 'referee' AND o.status <> 'retired' AND o.arps > 0 GROUP BY o.country_code`,
       )
       .bind(month),
   ]);
@@ -64,7 +64,7 @@ export async function runDaily(env: Env) {
   // Licences expiring within 60 days (or already expired): tell the official and their federation, once per licence per month.
   const { results: lic } = await db
     .prepare(
-      `SELECT l.id, l.kind, l.expires, o.id AS officialId, o.name, o.country_code AS countryCode FROM licences l JOIN officials o ON o.id = l.official_id
+      `SELECT l.id, l.kind, l.expires, o.id AS officialId, o.full_name AS name, o.country_code AS countryCode FROM licences l JOIN officials o ON o.id = l.official_id
         WHERE o.status <> 'retired' AND l.expires <= ? ORDER BY l.expires LIMIT 200`,
     )
     .bind(addDays(t, 60))
@@ -182,7 +182,7 @@ export async function runDaily(env: Env) {
   const { results: follow } = await db
     .prepare(
       `SELECT p.id, p.federation_name AS name, p.next_step AS step, p.next_step_due AS due, u.id AS ownerId
-         FROM partnerships p LEFT JOIN users u ON u.id = p.owner_user_id AND u.active = 1
+         FROM partnerships p LEFT JOIN users u ON u.id = p.owner_user_id AND u.is_active = 1
         WHERE p.stage IN ('prospect','contacted','negotiating','on_hold','agreement_signed') AND p.next_step_due IS NOT NULL AND p.next_step_due < ?
         LIMIT 200`,
     )

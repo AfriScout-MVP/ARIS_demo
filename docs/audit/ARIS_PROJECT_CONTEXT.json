@@ -1,0 +1,51 @@
+{
+  "project": "ARIS (Africa Referee Intelligence System)",
+  "auditDate": "2026-12-02",
+  "repositoryRoot": "/home/siaziz/Desktop/ARIS_demo",
+  "architecture": {
+    "pattern": "Single Cloudflare Worker serving static Next.js SPA + Hono REST API",
+    "backend": {
+      "framework": "Hono 4.13.13",
+      "validation": "Zod 4.6.6",
+      "database": "Cloudflare D1 (SQLite) - 19 migrations (0001-0019), no ORM",
+      "storage": "Cloudflare R2 (aris-media), max 8MB, magic-byte sniffed",
+      "cron": ["*/15 * * * *", "0 5 * * *"]
+    },
+    "frontend": {
+      "framework": "Next.js 16.4.3 (output: export)",
+      "ui": "React 19.2.8, Tailwind CSS 4, Recharts 3.10.1, Framer Motion 13.1.0",
+      "locales": ["fr", "en", "es", "de"],
+      "state": "React Context + global in-memory store hydrated by GET /api/v1/snapshot"
+    },
+    "sharedCore": "site/src/lib/core/engine.ts (designation eligibility & scoring shared by browser and Worker)"
+  },
+  "roles": ["admin", "federation", "referee", "tagger"],
+  "auth": {
+    "passwords": "PBKDF2-SHA256, 100000 iterations, min 12 chars",
+    "sessions": "HS256 JWT (12h TTL) in HttpOnly SameSite=Lax cookie (aris_session) or Bearer header; jti revocation + token_version",
+    "csrf": "sameOriginOnly middleware on POST/PUT/PATCH/DELETE"
+  },
+  "verifiedTestSuites": {
+    "site": { "typecheck": "passed", "testFiles": 41, "testsPassed": 336 },
+    "api": { "typecheck": "passed", "testFiles": 105, "testsPassed": 613 }
+  },
+  "interoperability": {
+    "scoutiqCompatibilityMigration": "api/migrations/0019_scoutiq_compatibility.sql",
+    "matchesAfriScoutMirror": "api/migrations/0006_matches.sql",
+    "integrationImplemented": false,
+    "recommendedMappingTable": "external_mappings(provider, entity_type, external_id, aris_id)",
+    "blockersForExternalS2S": [
+      "sameOriginOnly rejects cross-origin POST/PUT/PATCH/DELETE even with Bearer token",
+      "No scoped API key / OAuth2 client_credentials / HMAC webhook signing implemented",
+      "No outbound integration webhook outbox"
+    ]
+  },
+  "syntheticOrMissingCapabilities": [
+    "No video upload, playback, or computer vision",
+    "No live GPS/tracking feed (manual PUT /matches/:id/officiating/:officialId)",
+    "Decision coordinates on /heatmaps synthesized client-side from minute and distance",
+    "Designation engine travelHours and h2h/frictionRisk use hashCode() heuristics",
+    "/copilot is a deterministic keyword matcher, not AI/LLM",
+    "Payments are ledger-tracked only (no bank/mobile-money execution)"
+  ]
+}

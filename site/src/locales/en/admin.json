@@ -14,7 +14,20 @@
     "admin": "Super-admin",
     "federation": "Federation",
     "referee": "Referee",
-    "tagger": "Tagger"
+    "tagger": "Tagger",
+    "league": "League"
+  },
+  "leagues": {
+    "title": "Leagues",
+    "subtitle": "Register league organizations inside a national federation."
+  },
+  "delegations": {
+    "title": "Delegations",
+    "subtitle": "Grant or revoke competition-scoped refereeing and payer authority for leagues."
+  },
+  "permissions": {
+    "title": "Permissions & Memberships",
+    "subtitle": "Organization-scoped memberships, capability templates, and active grants."
   },
   "zones": {
     "UNAF": "North Africa",
@@ -140,7 +153,8 @@
       "admin": "Access to every country and to all administration.",
       "federation": "A seat of one national federation, confined to its country.",
       "referee": "A referee's personal space: designations, availability, payments.",
-      "tagger": "Tags referee decisions for one country. No other access to the product."
+      "tagger": "Tags referee decisions for one country. No other access to the product.",
+      "league": "Organization-scoped league staff confined to delegated competitions."
     },
     "federation": "Federation",
     "chooseFederation": "Choose a federation…",
@@ -431,6 +445,12 @@
       "incident_update": "Incident updated",
       "licence_add": "Licence added",
       "licence_delete": "Licence deleted",
+      "delegation_grant": "Competition delegation granted",
+      "delegation_revoke": "Competition delegation revoked",
+      "league_create": "League created",
+      "league_update": "League updated",
+      "membership_grant": "Membership granted",
+      "membership_revoke": "Membership revoked",
       "match_positioning": "Referee positioning recorded",
       "official_create": "Official added to the registry",
       "official_delete": "Official deleted",

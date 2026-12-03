@@ -33,10 +33,10 @@ export function writeFixtures(ctx: SeedContext) {
     while (pairings.has(`${f.competitionId}|${round}|${homeTeam}|${awayTeam}`)) round += 1;
     pairings.add(`${f.competitionId}|${round}|${homeTeam}|${awayTeam}`);
     const kickoffAt = toUtcIso(ctx.sh(f.date), f.kickoff, ctx.timezone(homeCountry));
-    return [f.id, f.countryCode, f.competitionId, round, homeTeam, awayTeam, stadium, kickoffAt, f.importance, f.risk, f.played ? "played" : "scheduled", designationStatus];
+    return [f.id, f.countryCode, f.countryCode === "CAF" ? null : `fed-${f.countryCode}`, f.competitionId, round, homeTeam, awayTeam, stadium, kickoffAt, f.importance, f.risk, f.played ? "played" : "scheduled", designationStatus];
   });
   out.comment("fixtures — kickoff stored in UTC, shown at the venue's local time");
-  out.insert("fixtures", ["id", "country_code", "competition_id", "round_no", "home_team_id", "away_team_id", "stadium_id", "kickoff_at", "importance", "risk", "status", "designation_status"], rows);
+  out.insert("fixtures", ["id", "country_code", "federation_id", "competition_id", "round_no", "home_team_id", "away_team_id", "stadium_id", "kickoff_at", "importance", "risk", "status", "designation_status"], rows);
   out.insert(
     "designations",
     ["fixture_id", "role", "official_id", "state"],

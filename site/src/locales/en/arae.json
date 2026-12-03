@@ -30,5 +30,6 @@
   "factorNeutral": "Neutrality check",
   "factorForm": "Recent form trend",
   "evaluatedCount": "Evaluated {n} eligible officials",
-  "neutralPassed": "Passed"
+  "neutralPassed": "Passed",
+  "provenanceNote": "Deterministic scoring: travel and past-meeting friction use zone/heuristic estimates unless verified venue coordinates and match history are available."
 }

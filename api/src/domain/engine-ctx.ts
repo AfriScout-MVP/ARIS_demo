@@ -23,8 +23,8 @@ export const daysBetween = (from: string, to: string) =>
 
 interface OfficialRow {
   id: string;
-  kind: "referee" | "assistant";
-  name: string;
+  official_type: "referee" | "assistant";
+  full_name: string;
   initials: string;
   country_code: string;
   status: string;
@@ -96,9 +96,19 @@ export interface LoadedFixture extends Omit<Fixture, "crew"> {
   designationStatus: string;
 }
 
-/** SQL (on alias `f`) confining fixtures to what a caller may see: all / own country / the ones they are designated to. */
-export function fixtureScope(user: Pick<AuthUser, "role" | "country" | "officialId">): { sql: string; params: string[] } {
+/** SQL (on alias `f`) confining fixtures to what a caller may see: all / own country / delegated league / designated. */
+export function fixtureScope(
+  user: Pick<AuthUser, "role" | "country" | "officialId"> & Partial<Pick<AuthUser, "leagueId" | "activeWorkspace">>,
+): { sql: string; params: string[] } {
   if (user.role === "admin") return { sql: "1 = 1", params: [] };
+  if (user.role === "league" || user.activeWorkspace?.orgType === "league") {
+    const lid = user.leagueId ?? user.activeWorkspace?.orgId;
+    if (!lid) return { sql: "1 = 0", params: [] };
+    return {
+      sql: "f.competition_id IN (SELECT competition_id FROM competition_delegations WHERE league_id = ? AND status = 'active')",
+      params: [lid],
+    };
+  }
   if (user.role === "federation" && user.country) return { sql: "f.country_code = ?", params: [user.country] };
   if (user.role === "referee" && user.officialId) {
     return { sql: "EXISTS (SELECT 1 FROM designations sd WHERE sd.fixture_id = f.id AND sd.official_id = ?)", params: [user.officialId] };
@@ -116,7 +126,7 @@ export interface FixtureFilter {
   status?: LoadedFixture["status"];
   designationStatus?: string;
   /** Confine to what this caller may see (always pass it from a route). */
-  scope?: Pick<AuthUser, "role" | "country" | "officialId">;
+  scope?: Pick<AuthUser, "role" | "country" | "officialId"> & Partial<Pick<AuthUser, "leagueId" | "activeWorkspace">>;
 }
 
 function toLoaded(r: FixtureRow, crew: ApiSlot[]): LoadedFixture {
@@ -272,15 +282,18 @@ export class DbEngineContext implements EngineContext {
   private placed = new Map<string, Array<{ fixtureId: string; date: string }>>();
   private declared = new Map<string, AvailabilityState>();
   private conflicts = new Map<string, Array<{ kind: string; subject: string }>>();
+  private officialCoords = new Map<string, { lat: number; lon: number }>();
+  private stadiumCoords = new Map<string, { lat: number; lon: number }>();
+  private h2hMatches = new Map<string, number>();
 
   /** `from` / `to` are local dates at the venue. */
   static async load(db: D1Database, from: string, to: string): Promise<DbEngineContext> {
     const ctx = new DbEngineContext();
     const lookback = addDays(from, -14);
 
-    const [officials, countries, placed, declared, conflicts, nations] = await db.batch<Record<string, unknown>>([
+    const [officials, countries, placed, declared, conflicts, nations, stadiums, h2hRows] = await db.batch<Record<string, unknown>>([
       db.prepare(
-        "SELECT id, kind, name, initials, country_code, status, var_qualified, rmcs_avg, fitness, trend FROM officials WHERE status <> 'retired'",
+        "SELECT id, official_type, full_name, initials, country_code, status, var_qualified, rmcs_avg, fitness, trend, lat, lon FROM officials WHERE status <> 'retired'",
       ),
       db.prepare("SELECT code, zone FROM countries"),
       // postponed and cancelled fixtures do not keep anyone busy
@@ -297,23 +310,44 @@ export class DbEngineContext implements EngineContext {
           `SELECT f.id, ht.country AS home_code, aw.country AS away_code ${FIXTURE_FROM} WHERE f.country_code = ? AND f.date BETWEEN ? AND ?`,
         )
         .bind(CONTINENTAL, addDays(from, -1), addDays(to, 1)),
+      db.prepare("SELECT id, lat, lon FROM stadiums WHERE lat IS NOT NULL AND lon IS NOT NULL"),
+      db.prepare(
+        `SELECT m.referee_id AS refereeId, ht.name AS home, aw.name AS away, COUNT(*) AS n
+           FROM matches m
+           JOIN teams ht ON ht.id = m.home_team_id
+           JOIN teams aw ON aw.id = m.away_team_id
+          WHERE m.referee_id IS NOT NULL
+          GROUP BY m.referee_id, ht.name, aw.name`,
+      ),
     ]);
+
+    for (const s of stadiums.results as Array<{ id: string; lat: number; lon: number }>) {
+      ctx.stadiumCoords.set(s.id, { lat: s.lat, lon: s.lon });
+    }
+    for (const h of h2hRows.results as Array<{ refereeId: string; home: string; away: string; n: number }>) {
+      const k1 = `${h.refereeId}|${h.home.toLowerCase()}|${h.away.toLowerCase()}`;
+      ctx.h2hMatches.set(k1, (ctx.h2hMatches.get(k1) ?? 0) + Number(h.n));
+    }
 
     for (const r of officials.results as unknown as OfficialRow[]) {
       const entry: PoolEntry = {
         id: r.id,
-        name: r.name,
+        name: r.full_name,
         initials: r.initials,
         countryCode: r.country_code,
-        kind: r.kind,
+        kind: r.official_type,
         rating: r.rmcs_avg,
-        fitness: r.kind === "referee" ? r.fitness : 80,
+        fitness: r.official_type === "referee" ? r.fitness : 80,
         suspended: r.status === "suspended",
         varQualified: r.var_qualified === 1,
-        trend: r.kind === "referee" ? r.trend : 0,
+        trend: r.official_type === "referee" ? r.trend : 0,
       };
       ctx.statusOf.set(r.id, r.status);
-      (r.kind === "referee" ? ctx.referees : ctx.assistants).push(entry);
+      const coords = r as unknown as { lat?: number | null; lon?: number | null };
+      if (typeof coords.lat === "number" && typeof coords.lon === "number") {
+        ctx.officialCoords.set(r.id, { lat: coords.lat, lon: coords.lon });
+      }
+      (r.official_type === "referee" ? ctx.referees : ctx.assistants).push(entry);
     }
     for (const c of countries.results as Array<{ code: string; zone: Zone }>) ctx.zones.set(c.code, c.zone);
     for (const p of placed.results as Array<{ official_id: string; fixture_id: string; kickoff_at: string; tz: string }>) {
@@ -383,5 +417,26 @@ export class DbEngineContext implements EngineContext {
     const teams = [fixture.home.toLowerCase(), fixture.away.toLowerCase()];
     const nations = [f.homeCode, f.awayCode, fixture.countryCode].filter(Boolean).map((c) => c!.toLowerCase());
     return list.some((c) => (c.kind === "country" ? nations.includes(c.subject) : teams.includes(c.subject)));
+  }
+  /** Straight-line travel estimate (hours at 75 km/h + 0.5 h) when both official and stadium coordinates are stored. */
+  travelHours(officialId: string, fixture: LoadedFixture | Fixture): number | undefined {
+    const o = this.officialCoords.get(officialId);
+    const sid = (fixture as LoadedFixture).stadiumId;
+    const s = sid ? this.stadiumCoords.get(sid) : undefined;
+    if (!o || !s) return undefined;
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const dLat = toRad(s.lat - o.lat);
+    const dLon = toRad(s.lon - o.lon);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(o.lat)) * Math.cos(toRad(s.lat)) * Math.sin(dLon / 2) ** 2;
+    const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round((0.5 + km / 75) * 10) / 10;
+  }
+  /** Verified historical match count for this official with either club in `matches`. */
+  h2hCount(officialId: string, fixture: Fixture): number | undefined {
+    const h = fixture.home.toLowerCase();
+    const a = fixture.away.toLowerCase();
+    const k1 = `${officialId}|${h}|${a}`;
+    const k2 = `${officialId}|${a}|${h}`;
+    return (this.h2hMatches.get(k1) ?? 0) + (this.h2hMatches.get(k2) ?? 0);
   }
 }

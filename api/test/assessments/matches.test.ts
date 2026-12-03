@@ -56,7 +56,7 @@ describe("matches and decisions", () => {
   it("lets a tagger log and remove a decision on its own country's match, tagged_by itself", async () => {
     const res = await post(w.taggerA, `/matches/${mine}/decisions`, { ...decision, minute: 12 });
     expect(res.status).toBe(201);
-    const row = await sql("SELECT tagged_by AS taggedBy FROM match_decisions WHERE id = ?", res.json.id).first<{ taggedBy: string }>();
+    const row = await sql("SELECT created_by_user_id AS taggedBy FROM match_decisions WHERE id = ?", res.json.id).first<{ taggedBy: string }>();
     expect(row!.taggedBy).toBe(w.taggerA.user.id);
     expect((await del(w.taggerA, `/matches/${mine}/decisions/${res.json.id}`)).status).toBe(200);
   });

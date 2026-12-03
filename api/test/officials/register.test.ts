@@ -39,7 +39,7 @@ describe("the register", async () => {
     expect((await create(fedA, person({ countryCode: "RGA" }))).status).toBe(201);
     const foreign = await create(fedA, person({ countryCode: "RGB", name: "Foreign Intruder" }));
     expect(foreign.status).toBe(404);
-    expect((await sql("SELECT COUNT(*) AS n FROM officials WHERE name = 'Foreign Intruder'").first<{ n: number }>())!.n).toBe(0);
+    expect((await sql("SELECT COUNT(*) AS n FROM officials WHERE full_name = 'Foreign Intruder'").first<{ n: number }>())!.n).toBe(0);
     expect((await create(fedA, person({ matricule: "ARIS-RGB-R9999" }))).status).toBe(403);
   });
 
@@ -73,7 +73,7 @@ describe("the register", async () => {
     expect((await api("PATCH", `/api/v1/officials/${id}`, { session: admin, body: { city: "Elsewhere" } })).json.official.city).toBe("Elsewhere");
     expect((await api("PATCH", `/api/v1/officials/${id}`, { session: fedA, body: { status: "suspended" } })).status).toBe(422);
     expect((await api("PATCH", `/api/v1/officials/${id}`, { session: fedA, body: { bio: { fr: "only fr" } } })).status).toBe(422);
-    expect((await sql("SELECT name FROM officials WHERE id = ?", id).first<{ name: string }>())!.name).toBe("Patched Name");
+    expect((await sql("SELECT full_name AS name FROM officials WHERE id = ?", id).first<{ name: string }>())!.name).toBe("Patched Name");
   });
 
   it("keeps a disciplinary suspension out of reach of edits; a referee edits only contact details of their own file", async () => {

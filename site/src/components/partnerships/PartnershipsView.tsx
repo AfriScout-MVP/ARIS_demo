@@ -15,6 +15,7 @@ import {
   Users,
 } from "@/components/icons/glyphs";
 import { Badge, Board, Button, Card, EmptyState, Td, Th } from "@/components/ui";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 import { AdminPage } from "@/components/admin/AdminPage";
 import { Dialog } from "@/components/admin/Dialog";
 import { Switch } from "@/components/admin/fields";
@@ -130,11 +131,11 @@ export function PartnershipsView() {
                 onClick={() => setFilter((f) => ({ ...f, stage: s.value }))}
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-                  filter.stage === s.value ? "border-red-600 bg-red-600 text-white" : "border-field bg-ink-2 text-chalk-dim hover:text-chalk",
+                  filter.stage === s.value ? "border-green-600 bg-green-50 text-green-800 dark:border-green-500/60 dark:bg-green-500/10 dark:text-green-300" : "border-field bg-ink-2 text-chalk-dim hover:text-chalk",
                 )}
               >
                 {s.label}
-                <span className={cn("tnum rounded-full px-1.5 text-xs", filter.stage === s.value ? "bg-black/20" : "bg-ink-3 text-chalk-faint")}>{s.count}</span>
+                <span className={cn("tnum rounded-full px-1.5 text-xs", filter.stage === s.value ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{s.count}</span>
               </button>
             ))}
           </div>
@@ -169,7 +170,7 @@ export function PartnershipsView() {
                 <button type="button" onClick={() => setOpenId(p.id)} className="block w-full text-start">
                   <Card className="p-4 transition-colors hover:border-line-strong sm:p-4">
                     <div className="flex items-start gap-3">
-                      <span aria-hidden className="text-2xl leading-none">{p.flag || "🏳️"}</span>
+                      <CountryFlag code={p.country} className="text-2xl" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-chalk">{p.federationName}</p>
                         <p className="text-xs text-chalk-faint">{countryLabel({ code: p.country, name: p.countryName, nameFr: p.countryNameFr }, locale, p.country)}</p>
@@ -204,10 +205,10 @@ export function PartnershipsView() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {shown.map((p) => (
-                    <tr key={p.id} className="cursor-pointer hover:bg-red-500/[0.03]" onClick={() => setOpenId(p.id)}>
+                    <tr key={p.id} className="cursor-pointer hover:bg-green-600/[0.04]" onClick={() => setOpenId(p.id)}>
                       <Td>
                         <span className="inline-flex items-center gap-3">
-                          <span aria-hidden className="text-xl leading-none">{p.flag || "🏳️"}</span>
+                          <CountryFlag code={p.country} className="text-xl" />
                           <span className="min-w-0">
                             <span className="block max-w-64 truncate font-semibold text-chalk">{p.federationName}</span>
                             <span className="block text-xs text-chalk-faint">
@@ -302,7 +303,7 @@ function Funnel({ stages, onPick, active }: { stages?: Record<Stage, { count: nu
             onClick={() => onPick(s)}
             className={cn(
               "panel flex h-full w-full flex-col gap-1 rounded-[12px] border bg-ink-1 px-4 py-3 text-start transition-colors hover:border-line-strong",
-              active === s ? "border-red-600" : "border-line",
+              active === s ? "border-green-600 dark:border-green-500" : "border-line",
             )}
           >
             <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-chalk-faint">
@@ -423,12 +424,12 @@ function PartnershipPanel({
             </Fact>
             <Fact label={t("partnerships.fields.reach")}>
               {p.contactEmail ? (
-                <a className="block text-red-600 underline-offset-2 hover:underline dark:text-red-400" href={`mailto:${p.contactEmail}`}>
+                <a className="block text-green-700 underline-offset-2 hover:underline dark:text-green-400" href={`mailto:${p.contactEmail}`}>
                   {p.contactEmail}
                 </a>
               ) : null}
               {p.contactPhone ? (
-                <a className="block text-red-600 underline-offset-2 hover:underline dark:text-red-400" href={`tel:${p.contactPhone.replace(/[^\d+]/g, "")}`}>
+                <a className="block text-green-700 underline-offset-2 hover:underline dark:text-green-400" href={`tel:${p.contactPhone.replace(/[^\d+]/g, "")}`}>
                   {p.contactPhone}
                 </a>
               ) : null}

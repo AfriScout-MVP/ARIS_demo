@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
+  experimental: { agentUpgrade: "security" },
   // Pin the workspace root to this folder: a stray lockfile in a parent directory must not change what is bundled.
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   ...(process.env.ARIS_API_PROXY && process.env.NODE_ENV !== "production"

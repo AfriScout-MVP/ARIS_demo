@@ -32,5 +32,8 @@
   "discipline": "Disziplin",
   "adminCompetitions": "Wettbewerbe",
   "analytics": "Dashboards",
-  "adminGrid": "Bewertungsraster"
+  "adminGrid": "Bewertungsraster",
+  "adminLeagues": "Ligen",
+  "adminDelegations": "Delegationen",
+  "adminPermissions": "Berechtigungen"
 }

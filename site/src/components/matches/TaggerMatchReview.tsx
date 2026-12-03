@@ -81,7 +81,7 @@ export function TaggerMatchReview() {
                 className={cn(
                   "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors max-sm:min-h-10",
                   // ds-allow-hardcode:start - same selected-match highlight as the staff match strip (decision-engine/page.tsx)
-                  m.id === activeId ? "border-red-600 bg-red-600 text-white" : "border-line bg-ink-1 text-chalk-dim hover:border-line-strong hover:text-chalk",
+                  m.id === activeId ? "border-green-700 bg-green-700 text-white dark:border-green-600 dark:bg-green-600" : "border-line bg-ink-1 text-chalk-dim hover:border-line-strong hover:text-chalk",
                   // ds-allow-hardcode:end
                 )}
               >

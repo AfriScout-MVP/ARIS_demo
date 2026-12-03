@@ -38,9 +38,12 @@ export function OfficialPicker({
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim(), 300);
   const scope = country ?? pickedCountry;
+  const canFetch = Boolean(scope) || query.length >= 2;
 
-  const { data, loading, error: loadError, reload } = useResource(`officials|${scope}|${query}`, (signal) =>
-    listOfficials({ country: scope || undefined, q: query || undefined, limit: 30 }, signal),
+  const { data, loading, error: loadError, reload } = useResource(
+    `officials|${scope}|${query}`,
+    (signal) => listOfficials({ country: scope || undefined, q: query || undefined, limit: 30 }, signal),
+    canFetch,
   );
 
   const names = new Map((countries ?? []).map((c) => [c.code, locale === "fr" ? c.nameFr : locale === "es" ? c.nameEs : locale === "de" ? c.nameDe : c.name]));
@@ -58,8 +61,11 @@ export function OfficialPicker({
           <SelectField
             label={t("admin.accounts.officialCountry")}
             value={pickedCountry}
-            onChange={setPickedCountry}
-            placeholder={t("admin.common.allCountries")}
+            onChange={(next) => {
+              setPickedCountry(next);
+              if (value) onChange("");
+            }}
+            placeholder={t("admin.federations.chooseCountry")}
             options={(countries ?? []).map((c) => ({ value: c.code, label: names.get(c.code) ?? c.code }))}
           />
         ) : null}
@@ -87,7 +93,9 @@ export function OfficialPicker({
         aria-busy={loading}
         className={cn("max-h-52 overflow-y-auto rounded-lg border bg-ink-1", error ? "border-red-500" : "border-line")}
       >
-        {loading && !data ? (
+        {!canFetch ? (
+          <p className="p-3 text-sm text-chalk-dim">{t("admin.federations.chooseCountry")}</p>
+        ) : loading && !data ? (
           <div className="space-y-2 p-3">
             <Skeleton className="h-4 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
@@ -108,8 +116,8 @@ export function OfficialPicker({
               <li key={o.id}>
                 <label
                   className={cn(
-                    "flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-red-500/5 has-[:focus-visible]:bg-red-500/10",
-                    value === o.id && "bg-red-500/10",
+                    "flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-green-600/5 has-[:focus-visible]:bg-green-600/10",
+                    value === o.id && "bg-green-600/10",
                   )}
                 >
                   <input
@@ -121,7 +129,7 @@ export function OfficialPicker({
                       onChange(o.id);
                       onPickOption?.(o);
                     }}
-                    className="h-4 w-4 shrink-0 accent-red-600"
+                    className="h-4 w-4 shrink-0 accent-green-700 dark:accent-green-500"
                   />
                   <span className="min-w-0 flex-1 truncate text-chalk">{o.name}</span>
                   <Badge>{o.countryCode}</Badge>

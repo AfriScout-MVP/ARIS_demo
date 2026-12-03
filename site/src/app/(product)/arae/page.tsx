@@ -71,6 +71,7 @@ export default function AraePage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <PageHeading titleKey="arae.title" subtitleKey="subtitles.arae" />
+      <p className="rounded-lg border border-line bg-ink-1 px-3.5 py-2 text-xs text-chalk-dim">{t("arae.provenanceNote")}</p>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
         <Card padded={false} className="h-fit">
@@ -98,8 +99,8 @@ export default function AraePage() {
                       <span className="truncate text-xs text-chalk">
                         <CountryFlag code={item.countryCode} /> {item.home} — {item.away}
                       </span>
-                      <span className={cn("board shrink-0 text-xs", open ? "text-card-red" : "text-pitch")}>
-                        {open || "✓"}
+                      <span className={cn("board inline-flex shrink-0 items-center text-xs", open ? "text-card-red" : "text-pitch")}>
+                        {open || <Check size={14} aria-hidden />}
                       </span>
                     </span>
                     <span className="truncate text-[11px] text-chalk-faint">

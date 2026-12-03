@@ -93,6 +93,7 @@ export default function PositioningPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       <PageHeading titleKey="positioning.title" subtitleKey="subtitles.positioning" />
+      <p className="rounded-lg border border-line bg-ink-1 px-3.5 py-2 text-xs text-chalk-dim">{t("positioning.provenanceNote")}</p>
 
       <Card>
         <CardHeader

@@ -40,10 +40,10 @@ const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 const optionalText = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
 const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{1,19}$/, "2-20 letters, digits or dashes");
 
-const SELECT = `SELECT p.id, p.country, c.name AS countryName, c.name_fr AS countryNameFr, c.flag, c.zone, c.active AS countryActive,
+const SELECT = `SELECT p.id, p.country, c.name AS countryName, c.name_fr AS countryNameFr, c.flag, c.zone, c.is_active AS countryActive,
        p.federation_name AS federationName, p.federation_code AS federationCode, p.stage, p.priority,
        p.contact_name AS contactName, p.contact_role AS contactRole, p.contact_email AS contactEmail, p.contact_phone AS contactPhone,
-       p.owner_user_id AS ownerId, u.name AS ownerName, p.next_step AS nextStep, p.next_step_due AS nextStepDue,
+       p.owner_user_id AS ownerId, u.full_name AS ownerName, p.next_step AS nextStep, p.next_step_due AS nextStepDue,
        p.officials_estimate AS officialsEstimate, p.agreement_reference AS agreementReference, p.agreement_signed_on AS agreementSignedOn,
        p.declined_reason AS declinedReason, p.federation_id AS federationId, p.source, p.created_at AS createdAt, p.updated_at AS updatedAt,
        (SELECT MAX(e.occurred_on) FROM partnership_events e WHERE e.partnership_id = p.id AND e.kind <> 'stage') AS lastContactOn,
@@ -79,8 +79,8 @@ async function load(db: D1Database, id: string) {
 
 async function assertOwner(db: D1Database, ownerId: string | null | undefined) {
   if (!ownerId) return;
-  const u = await db.prepare("SELECT role, active FROM users WHERE id = ?").bind(ownerId).first<{ role: string; active: number }>();
-  if (!u || u.role !== "admin" || u.active !== 1) throw new ApiError(422, "invalid_owner", "The owner must be an active administrator");
+  const u = await db.prepare("SELECT role, is_active FROM users WHERE id = ?").bind(ownerId).first<{ role: string; is_active: number }>();
+  if (!u || u.role !== "admin" || u.is_active !== 1) throw new ApiError(422, "invalid_owner", "The owner must be an active administrator");
 }
 
 const eventStmt = (db: D1Database, p: { id: string; kind: string; body?: string | null; from?: string | null; to?: string | null; on?: string; actor: string }) =>
@@ -179,7 +179,7 @@ partnerships.get("/:id", async (c) => {
   const { results } = await db
     .prepare(
       `SELECT e.id, e.kind, e.body, e.from_stage AS fromStage, e.to_stage AS toStage, e.occurred_on AS occurredOn, e.created_at AS createdAt,
-              e.actor_user_id AS actorId, u.name AS actorName
+              e.actor_user_id AS actorId, u.full_name AS actorName
          FROM partnership_events e LEFT JOIN users u ON u.id = e.actor_user_id
         WHERE e.partnership_id = ? ORDER BY e.occurred_on DESC, e.id DESC LIMIT 200`,
     )
@@ -347,11 +347,11 @@ partnerships.post("/:id/onboard", async (c) => {
   const ip = c.get("ip");
   try {
     await db.batch([
-      db.prepare("UPDATE countries SET active = 1 WHERE code = ?").bind(p.country),
+      db.prepare("UPDATE countries SET is_active = 1 WHERE code = ?").bind(p.country),
       db.prepare("INSERT INTO federations (id, code, name, country, agreement_reference) VALUES (?, ?, ?, ?, ?)").bind(fedId, code, name, p.country, p.agreementReference),
       db
-        .prepare("INSERT INTO users (id, email, name, role, federation_id, locale, password_hash, must_change_password) VALUES (?, ?, ?, 'federation', ?, ?, ?, 1)")
-        .bind(userId, b.seat.email, b.seat.name, fedId, b.seat.locale, await hashPassword(b.seat.password)),
+        .prepare("INSERT INTO users (id, email, full_name, role, federation_id, preferred_language, country, password_hash, must_change_password) VALUES (?, ?, ?, 'federation', ?, ?, ?, ?, 1)")
+        .bind(userId, b.seat.email, b.seat.name, fedId, b.seat.locale, p.country, await hashPassword(b.seat.password)),
       db
         .prepare(
           "UPDATE partnerships SET stage = 'onboarded', federation_id = ?, federation_code = ?, federation_name = ?, next_step = NULL, next_step_due = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND stage = 'agreement_signed'",

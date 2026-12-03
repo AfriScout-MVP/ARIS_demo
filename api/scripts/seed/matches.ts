@@ -100,7 +100,7 @@ export function writeMatches(ctx: SeedContext) {
   );
   out.insert(
     "match_decisions",
-    ["id", "match_id", "minute", "type", "sub_event", "outcome", "description", "initial_call", "var_review", "final_call", "confidence", "pressure_index", "distance", "players"],
+    ["id", "match_id", "minute", "event_type", "subevent", "outcome", "description", "initial_call", "var_review", "final_call", "confidence", "pressure_index", "distance", "players"],
     matches.flatMap((m) =>
       m.decisions.map((d) => [`${m.id}:${d.id}`, m.id, d.minute, EVENT_TYPE_OF[d.type], SUB_EVENT_OF[d.type], outcomeOf(d), jsonCell(d.description), d.initialCall, d.varReview, d.finalCall, d.confidence, d.pressureIndex, d.distance, jsonCell(d.players)]),
     ),

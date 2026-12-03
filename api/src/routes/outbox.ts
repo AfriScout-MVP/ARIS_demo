@@ -28,7 +28,7 @@ const FROM = `FROM notification_outbox o
   LEFT JOIN officials off ON off.id = u.official_id`;
 const SELECT = `SELECT o.id, o.channel, o.recipient, o.status, o.attempts, o.last_error AS lastError, o.next_attempt_at AS nextAttemptAt,
        o.expires_at AS expiresAt, o.created_at AS createdAt, o.sent_at AS sentAt, o.notification_id AS notificationId,
-       o.subject, n.title, u.id AS userId, u.name AS userName, ${COUNTRY} AS country ${FROM}`;
+       o.subject, n.title, u.id AS userId, u.full_name AS userName, ${COUNTRY} AS country ${FROM}`;
 
 interface Row {
   id: number;
@@ -81,6 +81,12 @@ outbox.get("/", async (c) => {
   return c.json({
     messages: page.map(present),
     counts: Object.fromEntries(STATUSES.map((s) => [s, counts.results.find((r) => r.status === s)?.n ?? 0])),
+    provider: {
+      emailConfigured: Boolean(c.env.RESEND_API_KEY || c.env.MAIL_WEBHOOK_URL),
+      resendConfigured: Boolean(c.env.RESEND_API_KEY),
+      webhookConfigured: Boolean(c.env.MAIL_WEBHOOK_URL),
+      fromConfigured: Boolean(c.env.MAIL_FROM),
+    },
     nextCursor: results.length > q.limit ? page[page.length - 1].id : null,
   });
 });

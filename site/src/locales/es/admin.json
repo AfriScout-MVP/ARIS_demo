@@ -14,7 +14,20 @@
     "admin": "Superadministrador",
     "federation": "Federación",
     "referee": "Árbitro",
-    "tagger": "Etiquetador"
+    "tagger": "Etiquetador",
+    "league": "Liga"
+  },
+  "leagues": {
+    "title": "Ligas",
+    "subtitle": "Registrar organizaciones de liga dentro de una federación nacional."
+  },
+  "delegations": {
+    "title": "Delegaciones",
+    "subtitle": "Conceder o revocar autoridad arbitral y de pagos por competición."
+  },
+  "permissions": {
+    "title": "Permisos y membresías",
+    "subtitle": "Membresías por organización, plantillas de capacidades y permisos activos."
   },
   "zones": {
     "UNAF": "África del Norte",
@@ -140,7 +153,8 @@
       "admin": "Acceso a todos los países y a toda la administración.",
       "federation": "Un puesto de una federación nacional, limitado a su país.",
       "referee": "El espacio personal de un árbitro: designaciones, disponibilidad, pagos.",
-      "tagger": "Etiqueta las decisiones arbitrales de un país. Sin ningún otro acceso al producto."
+      "tagger": "Etiqueta las decisiones arbitrales de un país. Sin ningún otro acceso al producto.",
+      "league": "Personal de liga limitado a las competiciones delegadas."
     },
     "federation": "Federación",
     "chooseFederation": "Elegir una federación…",
@@ -431,6 +445,12 @@
       "incident_update": "Incidente modificado",
       "licence_add": "Licencia añadida",
       "licence_delete": "Licencia eliminada",
+      "delegation_grant": "Delegación concedida",
+      "delegation_revoke": "Delegación revocada",
+      "league_create": "Liga creada",
+      "league_update": "Liga actualizada",
+      "membership_grant": "Membresía concedida",
+      "membership_revoke": "Membresía revocada",
       "match_positioning": "Posicionamiento arbitral registrado",
       "official_create": "Árbitro añadido al registro",
       "official_delete": "Árbitro eliminado del registro",

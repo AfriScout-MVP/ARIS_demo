@@ -1,9 +1,12 @@
 # Backend rules (read before touching `api/src`)
 
 ## The model in one paragraph
-Three roles: `admin` (super-admin), `federation` (one national federation = one country, `user.country`), `referee`
-(an official's own space). A country is "supported" when `countries.active = 1`; each has at most one `federations` row;
-federation seats are `users` with `federation_id`. There is no `commission`, no `observer`, no `scope` any more.
+Four base roles: `admin` (super-admin), `federation` (one national federation = one country, `user.country`), `referee`
+(an official's own space), and `tagger` (country-scoped match decision tagging only, enforced via `taggerMayReach` and
+`taggingCountryFilter`). Plus organization-scoped `league` memberships and competition delegations (migration `0020+`)
+that confine league staff to delegated competitions and explicit payer obligations without touching the national referee
+register. A country is "supported" when `countries.active = 1`; each has at most one `federations` row;
+federation seats are `users` with `federation_id`.
 The database is the source of truth for invariants (see `migrations/`): read the CHECKs before writing a route.
 
 ## Authorization — always through `src/lib/access.ts`

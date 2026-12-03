@@ -26,17 +26,17 @@ export function writeOfficials(ctx: SeedContext) {
   const countryName = new Map(countries.map((c) => [c.code, c.name]));
   const league = new Map(countries.map((c) => [c.code, c.fact.league.name]));
 
-  const cols = ["id", "kind", "matricule", "name", "initials", "country_code", "nationality", "birth_date", "city", "league", "intervention_zones", "photo_media_id", "level", "status", "var_qualified", "years_active",
+  const cols = ["id", "official_type", "matricule", "full_name", "initials", "country_code", "federation_id", "nationality", "birth_date", "city", "league", "intervention_zones", "photo_media_id", "grade", "status", "var_qualified", "years_active",
     "arps", "rmcs_avg", "fitness", "matches", "yellow_cards", "red_cards", "var_accuracy", "trend", "bio"];
 
   const rows: Cell[][] = [
     ...referees.map((r) => [
-      r.id, "referee", matricule(r.countryCode, "referee", next(`${r.countryCode}R`)), r.name, r.initials, r.countryCode, countryName.get(r.countryCode) ?? null,
+      r.id, "referee", matricule(r.countryCode, "referee", next(`${r.countryCode}R`)), r.name, r.initials, r.countryCode, `fed-${r.countryCode}`, countryName.get(r.countryCode) ?? null,
       birth(anchor, r.id, r.age), r.city, league.get(r.countryCode) ?? null, jsonCell([r.countryCode]), media.portrait(r.id, r.initials).id, r.level, r.status, r.varQualified, r.yearsActive,
       r.arps, r.rmcsAvg, r.fitness, r.matches, r.cards.yellow, r.cards.red, r.varAccuracy, r.trend, jsonCell(r.bio),
     ]),
     ...assistants.map((a) => [
-      a.id, "assistant", matricule(a.countryCode, "assistant", next(`${a.countryCode}A`)), a.name, a.initials, a.countryCode, countryName.get(a.countryCode) ?? null,
+      a.id, "assistant", matricule(a.countryCode, "assistant", next(`${a.countryCode}A`)), a.name, a.initials, a.countryCode, `fed-${a.countryCode}`, countryName.get(a.countryCode) ?? null,
       birth(anchor, a.id, a.age), a.city, league.get(a.countryCode) ?? null, jsonCell([a.countryCode]), media.portrait(a.id, a.initials).id, a.level, "active", false, a.yearsActive,
       0, a.rating, a.fitness, 0, 0, 0, 0, 0, jsonCell({}),
     ]),

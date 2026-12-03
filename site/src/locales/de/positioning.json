@@ -24,6 +24,7 @@
   "sightLineNote": "Die gestrichelte Linie verbindet die Position des Schiedsrichters mit der Entscheidung — ihre Länge ist die gemessene Distanz. {n} Entscheidungen fielen aus mehr als 20 m.",
   "diagonalNote": "Die Diagonale ist der Korridor, den der Schiedsrichter halten soll. Jede Entscheidung außerhalb kostet Blickwinkel — das ist die direkte Verbindung zwischen Stellungsspiel und Genauigkeit.",
   "amberNote": "Bernsteinfarbene Balken sind nach Prüfung revidierte Entscheidungen.",
+  "provenanceNote": "Manuelle/importierte Stichproben (105 × 68 m). Sichtlinien auf dem Spielfeld sind illustrative Projektionen aus Minute und Distanz — kein automatisches Kamera- oder GPS-Tracking.",
   "form": {
     "open": "Stellungsspiel erfassen",
     "title": "Stellungsspiel erfassen",

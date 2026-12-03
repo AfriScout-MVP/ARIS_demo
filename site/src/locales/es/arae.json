@@ -30,5 +30,6 @@
   "factorNeutral": "Control de neutralidad",
   "factorForm": "Tendencia de forma reciente",
   "evaluatedCount": "{n} oficiales elegibles evaluados",
-  "neutralPassed": "Superado"
+  "neutralPassed": "Superado",
+  "provenanceNote": "Puntuación determinista: el viaje y la fricción histórica usan estimaciones heurísticas por zona salvo que existan coordenadas e historial verificados."
 }

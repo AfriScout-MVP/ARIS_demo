@@ -29,6 +29,9 @@ import { me } from "./routes/me";
 import { partnerships } from "./routes/partnerships";
 import { publicApi } from "./routes/public";
 import { officiating } from "./routes/officiating";
+import { leagues } from "./routes/leagues";
+import { delegations } from "./routes/delegations";
+import { memberships } from "./routes/memberships";
 import { requireRole } from "./middleware/auth";
 import { runDaily, runFrequent, runScheduled } from "./cron";
 
@@ -99,6 +102,9 @@ v1.route("/snapshot", snapshot);
 v1.route("/me", me);
 v1.route("/me", meSelf);
 v1.route("/partnerships", partnerships);
+v1.route("/leagues", leagues);
+v1.route("/delegations", delegations);
+v1.route("/memberships", memberships);
 
 // Run the scheduled jobs on demand (the same code the cron triggers run).
 v1.post("/admin/run-jobs", requireRole("admin"), async (c) => {

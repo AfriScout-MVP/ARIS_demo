@@ -6,10 +6,10 @@ export const mediaUrl = (id: string | null | undefined) => (id ? `/api/v1/media/
 
 export interface OfficialRow {
   id: string;
-  kind: "referee" | "assistant";
+  official_type: "referee" | "assistant";
   matricule: string | null;
-  licence_no: string | null;
-  name: string;
+  licence_number: string | null;
+  full_name: string;
   initials: string;
   country_code: string;
   nationality: string | null;
@@ -22,7 +22,7 @@ export interface OfficialRow {
   email: string | null;
   phone: string | null;
   photo_media_id: string | null;
-  level: string;
+  grade: string;
   status: string;
   var_qualified: number;
   years_active: number;
@@ -61,11 +61,11 @@ export function ageOf(birthDate: string | null, now = new Date()) {
 export function toReferee(r: OfficialRow) {
   return {
     id: r.id,
-    name: r.name,
+    name: r.full_name,
     initials: r.initials,
     countryCode: r.country_code,
     city: r.city ?? "",
-    level: r.level,
+    level: r.grade,
     age: ageOf(r.birth_date),
     yearsActive: r.years_active,
     status: r.status,
@@ -86,10 +86,10 @@ export function toReferee(r: OfficialRow) {
 export function toAssistant(r: OfficialRow) {
   return {
     id: r.id,
-    name: r.name,
+    name: r.full_name,
     initials: r.initials,
     countryCode: r.country_code,
-    level: r.level,
+    level: r.grade,
     rating: r.rmcs_avg,
     photoUrl: mediaUrl(r.photo_media_id),
   };
@@ -101,8 +101,8 @@ export function toAssistant(r: OfficialRow) {
  */
 export function toOfficialFile(r: OfficialRow, full: boolean) {
   const base = {
-    ...(r.kind === "referee" ? toReferee(r) : toAssistant(r)),
-    kind: r.kind,
+    ...(r.official_type === "referee" ? toReferee(r) : toAssistant(r)),
+    kind: r.official_type,
     // what the register edits, for an assistant as much as for a referee
     status: r.status,
     city: r.city ?? "",
@@ -117,5 +117,5 @@ export function toOfficialFile(r: OfficialRow, full: boolean) {
     hasPhoto: Boolean(r.photo_media_id),
   };
   if (!full) return base;
-  return { ...base, matricule: r.matricule, licenceNo: r.licence_no, birthDate: r.birth_date, email: r.email, phone: r.phone, updatedAt: r.updated_at };
+  return { ...base, matricule: r.matricule, licenceNo: r.licence_number, birthDate: r.birth_date, email: r.email, phone: r.phone, updatedAt: r.updated_at };
 }

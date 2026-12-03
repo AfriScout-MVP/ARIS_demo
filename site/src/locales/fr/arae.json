@@ -30,5 +30,6 @@
   "factorNeutral": "Contrôle de neutralité",
   "factorForm": "Tendance de forme récente",
   "evaluatedCount": "{n} officiels éligibles évalués",
-  "neutralPassed": "Validé"
+  "neutralPassed": "Validé",
+  "provenanceNote": "Score déterministe : le trajet et la friction d'historique utilisent des estimations heuristiques par zone en l'absence de coordonnées et d'historique vérifiés."
 }

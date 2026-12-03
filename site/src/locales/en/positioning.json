@@ -24,6 +24,7 @@
   "sightLineNote": "The dashed line runs from the referee's position to the decision — its length is the measured distance. {n} calls were made from beyond 20 m.",
   "diagonalNote": "The diagonal is the channel the referee is meant to hold. Every call made outside it costs viewing angle — that is the direct link between positioning and accuracy.",
   "amberNote": "Amber bars are the calls overturned on review.",
+  "provenanceNote": "Manual/imported pitch samples (105 × 68 m). Decision sight-lines on the pitch map are illustrative projections from minute and recorded distance — not automated camera or GPS tracking.",
   "form": {
     "open": "Record positioning",
     "title": "Record positioning",

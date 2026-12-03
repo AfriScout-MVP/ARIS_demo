@@ -200,9 +200,12 @@ function ScaleGrid({ scales, tiers, onPick, highlight }: { scales: FeeScale[]; t
                         <button
                           type="button"
                           onClick={() => onPick({ tier, competitionId: null, role, scale: s })}
-                          aria-label={t(s ? "finance.scales.editCell" : "finance.scales.addCell", { role: t(roleKey[role]), tier: t(tierKey(tier)) })}
+                          title={t(s ? "finance.scales.editCell" : "finance.scales.addCell", { role: t(roleKey[role]), tier: t(tierKey(tier)) })}
                           className="-m-1 rounded-md p-1 text-end hover:bg-red-500/10 focus-visible:outline-2"
                         >
+                          <span className="sr-only">
+                            {t(s ? "finance.scales.editCell" : "finance.scales.addCell", { role: t(roleKey[role]), tier: t(tierKey(tier)) })}{" "}
+                          </span>
                           {body}
                         </button>
                       ) : (

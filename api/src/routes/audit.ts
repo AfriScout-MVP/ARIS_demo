@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { parseQuery } from "../lib/http";
-import { countryFilter, isAdmin } from "../lib/access";
-import { currentUser, staff } from "../middleware/auth";
+import { assertCapability, countryFilter, isAdmin, isLeague } from "../lib/access";
+import { currentUser, staffOrLeague } from "../middleware/auth";
 import { json } from "../domain/mappers";
 import { addDays } from "../domain/engine-ctx";
 
@@ -11,10 +11,11 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
 /**
  * The audit trail. An admin reads all of it; a federation seat reads only the rows tagged with its own country
- * (and never the addresses people connected from); a referee has no access.
+ * (and never the addresses people connected from); a league user with `audit.view` reads only its own league's actors;
+ * a referee has no access.
  */
 export const audit = new Hono<AppEnv>();
-audit.use("*", staff);
+audit.use("*", staffOrLeague);
 
 audit.get("/", async (c) => {
   const user = currentUser(c);
@@ -29,7 +30,13 @@ audit.get("/", async (c) => {
     from: day.optional(),
     to: day.optional(),
   }).refine((v) => !v.from || !v.to || v.from <= v.to, { message: "The range ends before it starts", path: ["to"] }));
-  const scope = countryFilter(user, "a.country_code");
+  if (isLeague(user)) assertCapability(user, "audit.view");
+  const scope = isLeague(user) && user.leagueId
+    ? {
+        sql: "a.actor_user_id IN (SELECT user_id FROM user_memberships WHERE org_type = 'league' AND org_id = ?)",
+        params: [user.leagueId],
+      }
+    : countryFilter(user, "a.country_code");
   const where = [scope.sql];
   const args: (string | number)[] = [...scope.params];
   if (q.entity) (where.push("a.entity = ?"), args.push(q.entity));
@@ -42,7 +49,7 @@ audit.get("/", async (c) => {
   if (q.to) (where.push("a.at < ?"), args.push(addDays(q.to, 1)));
 
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.at, a.action, a.entity, a.entity_id AS entityId, a.actor_user_id AS actorId, u.name AS actorName, a.actor_role AS actorRole,
+    `SELECT a.id, a.at, a.action, a.entity, a.entity_id AS entityId, a.actor_user_id AS actorId, u.full_name AS actorName, a.actor_role AS actorRole,
             a.country_code AS countryCode, a.before, a.after, a.reason, a.ip
        FROM audit_log a LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE ${where.join(" AND ")} ORDER BY a.id DESC LIMIT ?`,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppEnv } from "../env";
 import { ApiError, forbidden, notFound, parseQuery, readJson, uuid } from "../lib/http";
 import { auditStmt } from "../lib/audit";
-import { CONTINENTAL, assertCountry, assertTaggingCountry, countryFilter, inCountry, isAdmin, isStaff, isTagger, taggingCountryFilter } from "../lib/access";
+import { CONTINENTAL, assertCapability, assertCountry, assertTaggingCountry, countryFilter, inCountry, isAdmin, isLeague, isStaff, isTagger, taggingCountryFilter } from "../lib/access";
 import { localized, type Localized } from "../lib/localized";
 import { notifyOfficialStmts, notifyStmts } from "../lib/notify";
 import { currentUser, requireRole, staff } from "../middleware/auth";
@@ -25,7 +25,7 @@ const countryParam = z.string().length(3).transform((v) => v.toUpperCase());
 /** The country a match belongs to (its competition's country), or a 404 when there is no such match. */
 async function matchCountry(db: D1Database, matchId: string) {
   const row = await db
-    .prepare("SELECT m.id, c.country_code AS countryCode FROM matches m LEFT JOIN competitions c ON c.id = m.league_id WHERE m.id = ?")
+    .prepare("SELECT m.id, c.country AS countryCode FROM matches m LEFT JOIN competitions c ON c.id = m.league_id WHERE m.id = ?")
     .bind(matchId)
     .first<{ id: string; countryCode: string | null }>();
   if (!row) throw notFound("Match");
@@ -84,11 +84,16 @@ matches.get("/", async (c) => {
   const q = parseQuery(c, z.object({ refereeId: z.string().optional(), country: countryParam.optional(), status: z.string().optional(), limit: z.coerce.number().int().min(1).max(300).default(100) }));
   const where: string[] = [];
   const args: (string | number)[] = [];
-  if (isStaff(user) || isTagger(user)) {
-    const scope = isTagger(user) ? taggingCountryFilter(user, "c.country_code") : countryFilter(user, "c.country_code");
+  if (isLeague(user)) {
+    if (!user.leagueId) throw forbidden();
+    where.push("c.id IN (SELECT competition_id FROM competition_delegations WHERE league_id = ? AND status = 'active')");
+    args.push(user.leagueId);
+    if (q.refereeId) (where.push("m.referee_id = ?"), args.push(q.refereeId));
+  } else if (isStaff(user) || isTagger(user)) {
+    const scope = isTagger(user) ? taggingCountryFilter(user, "c.country") : countryFilter(user, "c.country");
     where.push(scope.sql);
     args.push(...scope.params);
-    if (q.country) (where.push("c.country_code = ?"), args.push(q.country));
+    if (q.country) (where.push("c.country = ?"), args.push(q.country));
     if (q.refereeId) (where.push("m.referee_id = ?"), args.push(q.refereeId));
   } else {
     // a referee sees the matches they refereed, and those they were appointed to observe
@@ -122,7 +127,14 @@ matches.get("/:id", async (c) => {
   const db = c.env.DB;
   const m = await db.prepare(`${MATCH_SQL} WHERE m.id = ?`).bind(id).first<MatchRow>();
   if (!m) throw notFound("Match");
-  if (isStaff(user) || isTagger(user)) {
+  if (isLeague(user)) {
+    if (!user.leagueId) throw notFound("Match");
+    const del = await db
+      .prepare("SELECT 1 FROM competition_delegations WHERE league_id = ? AND competition_id = ? AND status = 'active'")
+      .bind(user.leagueId, m.competition_id)
+      .first();
+    if (!del) throw notFound("Match");
+  } else if (isStaff(user) || isTagger(user)) {
     if (isTagger(user)) assertTaggingCountry(user, m.country_code, "Match");
     else assertCountry(user, m.country_code, "Match");
   } else {
@@ -168,7 +180,7 @@ matches.post("/:id/decisions", async (c) => {
   await db.batch([
     db
       .prepare(
-        "INSERT INTO match_decisions (id, match_id, minute, type, sub_event, outcome, description, initial_call, var_review, final_call, confidence, pressure_index, distance, players, tagged_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO match_decisions (id, match_id, minute, event_type, subevent, outcome, description, initial_call, var_review, final_call, confidence, pressure_index, distance, players, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .bind(id, matchId, b.minute, b.eventType, b.subEvent ?? null, b.outcome ?? null, JSON.stringify(b.description), b.initialCall, b.varReview ? 1 : 0, b.finalCall, b.confidence, b.pressureIndex, b.distance, JSON.stringify(b.players), user.id),
     auditStmt(db, user, { action: "decision.log", entity: "match", entityId: matchId, after: { minute: b.minute, eventType: b.eventType, subEvent: b.subEvent, outcome: b.outcome }, countryCode, ip: c.get("ip") }),
@@ -186,7 +198,7 @@ matches.delete("/:id/decisions/:decisionId", async (c) => {
   const countryCode = await matchCountry(db, matchId);
   if (isTagger(user)) assertTaggingCountry(user, countryCode, "Match");
   else assertCountry(user, countryCode, "Match");
-  const row = await db.prepare("SELECT minute, type, sub_event, outcome FROM match_decisions WHERE id = ? AND match_id = ?").bind(decisionId, matchId).first<{ minute: number; type: string; sub_event: string | null; outcome: string | null }>();
+  const row = await db.prepare("SELECT minute, event_type AS type, subevent AS sub_event, outcome FROM match_decisions WHERE id = ? AND match_id = ?").bind(decisionId, matchId).first<{ minute: number; type: string; sub_event: string | null; outcome: string | null }>();
   if (!row) throw notFound("Decision");
   await db.batch([
     db.prepare("DELETE FROM match_decisions WHERE id = ? AND match_id = ?").bind(decisionId, matchId),
@@ -201,7 +213,7 @@ matches.delete("/:id/decisions/:decisionId", async (c) => {
 
 const FROM = "FROM assessments a JOIN matches m ON m.id = a.match_id LEFT JOIN competitions c ON c.id = m.league_id";
 const COLS = `a.id, a.match_id AS matchId, a.referee_id AS refereeId, a.observer_id AS observerId, a.state, a.filed_hours_after AS filedHoursAfter,
-  a.filed_at AS filedAt, a.published, a.overall, a.marks, a.notes, a.clips, c.country_code AS countryCode`;
+  a.filed_at AS filedAt, a.published, a.overall, a.marks, a.notes, a.clips, c.country AS countryCode`;
 
 type AssessmentRow = {
   id: string; matchId: string; refereeId: string; observerId: string; state: string; published: number; countryCode: string | null;
@@ -221,11 +233,17 @@ assessments.get("/", async (c) => {
   const q = parseQuery(c, z.object({ refereeId: z.string().optional(), state: z.enum(["filed", "draft", "overdue"]).optional(), matchId: z.string().optional(), country: countryParam.optional() }));
   const where: string[] = [];
   const args: string[] = [];
-  if (isStaff(user)) {
-    const scope = countryFilter(user, "c.country_code");
+  if (isLeague(user)) {
+    assertCapability(user, "assessments.view");
+    if (!user.leagueId) throw forbidden();
+    where.push("c.id IN (SELECT competition_id FROM competition_delegations WHERE league_id = ? AND status = 'active')");
+    args.push(user.leagueId);
+    if (q.refereeId) (where.push("a.referee_id = ?"), args.push(q.refereeId));
+  } else if (isStaff(user)) {
+    const scope = countryFilter(user, "c.country");
     where.push(scope.sql);
     args.push(...scope.params);
-    if (q.country) (where.push("c.country_code = ?"), args.push(q.country));
+    if (q.country) (where.push("c.country = ?"), args.push(q.country));
     if (q.refereeId) (where.push("a.referee_id = ?"), args.push(q.refereeId));
   } else {
     if (!user.officialId) throw forbidden();
@@ -486,9 +504,9 @@ export const DOSSIER_SECTIONS = ["summary", "decisions", "positioning", "observe
 
 dossiers.get("/", staff, async (c) => {
   const user = currentUser(c);
-  const scope = countryFilter(user, "c.country_code");
+  const scope = countryFilter(user, "c.country");
   const { results } = await c.env.DB.prepare(
-    `SELECT d.id, d.match_id AS matchId, d.generated, d.pages, d.recipients, d.sections, c.country_code AS countryCode
+    `SELECT d.id, d.match_id AS matchId, d.generated, d.pages, d.recipients, d.sections, c.country AS countryCode
        FROM dossiers d JOIN matches m ON m.id = d.match_id LEFT JOIN competitions c ON c.id = m.league_id
       WHERE ${scope.sql} ORDER BY d.generated DESC, d.id LIMIT 200`,
   )
@@ -506,7 +524,7 @@ dossiers.get("/:id", staff, async (c) => {
   const db = c.env.DB;
   const d = await db
     .prepare(
-      `SELECT d.id, d.match_id AS matchId, d.generated, d.pages, d.recipients, d.sections, c.country_code AS countryCode, u.name AS generatedBy
+      `SELECT d.id, d.match_id AS matchId, d.generated, d.pages, d.recipients, d.sections, c.country AS countryCode, u.full_name AS generatedBy
          FROM dossiers d JOIN matches m ON m.id = d.match_id LEFT JOIN competitions c ON c.id = m.league_id LEFT JOIN users u ON u.id = d.generated_by
         WHERE d.id = ?`,
     )
@@ -518,16 +536,16 @@ dossiers.get("/:id", staff, async (c) => {
   const m = (await db.prepare(`${MATCH_SQL} WHERE m.id = ?`).bind(d.matchId).first<MatchRow>())!;
   const [decisions, referee, crew, reports, competition, place] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT * FROM match_decisions WHERE match_id = ? ORDER BY minute").bind(d.matchId),
-    db.prepare("SELECT id, name, level, country_code AS countryCode FROM officials WHERE id = ?").bind(m.referee_id ?? ""),
+    db.prepare("SELECT id, full_name AS name, grade AS level, country_code AS countryCode FROM officials WHERE id = ?").bind(m.referee_id ?? ""),
     db
       .prepare(
-        `SELECT g.role, g.official_id AS officialId, o.name, g.state FROM designations g LEFT JOIN officials o ON o.id = g.official_id
+        `SELECT g.role, g.official_id AS officialId, o.full_name AS name, g.state FROM designations g LEFT JOIN officials o ON o.id = g.official_id
           WHERE g.fixture_id = ? AND g.official_id IS NOT NULL ORDER BY CASE g.role WHEN 'R' THEN 0 WHEN 'AR1' THEN 1 WHEN 'AR2' THEN 2 WHEN 'FOURTH' THEN 3 ELSE 4 END, g.role`,
       )
       .bind(m.fixture_id ?? ""),
     db
       .prepare(
-        `SELECT a.id, a.observer_id AS observerId, o.name AS observerName, a.overall, a.marks, a.notes, a.filed_at AS filedAt, a.published
+        `SELECT a.id, a.observer_id AS observerId, o.full_name AS observerName, a.overall, a.marks, a.notes, a.filed_at AS filedAt, a.published
            FROM assessments a LEFT JOIN officials o ON o.id = a.observer_id WHERE a.match_id = ? AND a.state = 'filed' ORDER BY a.filed_at, a.id`,
       )
       .bind(d.matchId),

@@ -16,12 +16,12 @@ export const users = new Hono<AppEnv>();
 users.use("*", staff);
 
 const localeSchema = z.enum(LOCALES as [string, ...string[]]);
-const roleSchema = z.enum(["admin", "federation", "referee", "tagger"]);
+const roleSchema = z.enum(["admin", "federation", "referee", "tagger", "league"]);
 
 /** A user row as the API returns it. `country` is the federation's country, or the referee's own country. */
-const SELECT = `SELECT u.id, u.email, u.name, u.role, u.official_id AS officialId, o.name AS officialName,
+const SELECT = `SELECT u.id, u.email, u.full_name AS name, u.role, u.official_id AS officialId, o.full_name AS officialName,
        u.federation_id AS federationId, f.code AS federationCode, COALESCE(f.country, o.country_code) AS country,
-       u.locale, u.active, u.must_change_password AS mustChangePassword, u.last_login_at AS lastLoginAt, u.created_at AS createdAt
+       u.preferred_language AS locale, u.is_active AS active, u.must_change_password AS mustChangePassword, u.last_login_at AS lastLoginAt, u.created_at AS createdAt
   FROM users u
   LEFT JOIN officials o ON o.id = u.official_id
   LEFT JOIN federations f ON f.id = u.federation_id`;
@@ -30,7 +30,7 @@ interface UserOut {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "federation" | "referee" | "tagger";
+  role: "admin" | "federation" | "referee" | "tagger" | "league";
   officialId: string | null;
   officialName: string | null;
   federationId: string | null;
@@ -83,14 +83,14 @@ const listQuery = z.object({
 users.get("/", async (c) => {
   const actor = currentUser(c);
   const q = parseQuery(c, listQuery);
-  const scope = countryFilter(actor, "COALESCE(f.country, o.country_code)");
+  const scope = countryFilter(actor, "COALESCE(f.country, o.country_code, u.country)");
   const where = [scope.sql];
   const args: (string | number)[] = [...scope.params];
   if (q.role) (where.push("u.role = ?"), args.push(q.role));
   if (q.country) (where.push("COALESCE(f.country, o.country_code) = ?"), args.push(q.country.toUpperCase()));
   if (q.q) {
     const like = `%${q.q.replace(/[\\%_]/g, "\\$&")}%`;
-    where.push("(u.name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')");
+    where.push("(u.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')");
     args.push(like, like);
   }
   const { results } = await c.env.DB.prepare(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY u.created_at, u.id LIMIT ? OFFSET ?`)
@@ -105,12 +105,14 @@ const createSchema = z.object({
   role: roleSchema,
   officialId: z.string().min(1).max(80).nullish(),
   federationId: z.string().min(1).max(80).nullish(),
+  leagueId: z.string().min(1).max(80).nullish(),
+  template: z.string().min(1).max(60).optional(),
   locale: localeSchema.default("fr"),
   password: passwordSchema,
 });
 
 /** The official / federation a link points at, with the country the account would be confined to. */
-async function resolveLinks(db: D1Database, role: string, officialId: string | null, federationId: string | null) {
+async function resolveLinks(db: D1Database, role: string, officialId: string | null, federationId: string | null, leagueId: string | null = null) {
   if (role === "referee") {
     if (!officialId) throw new ApiError(422, "official_required", "A referee account must be linked to an official");
     if (federationId) throw new ApiError(422, "invalid_link", "A referee account cannot belong to a federation");
@@ -125,7 +127,14 @@ async function resolveLinks(db: D1Database, role: string, officialId: string | n
     if (!f) throw new ApiError(422, "unknown_federation", "That federation does not exist");
     return { country: f.country };
   }
-  if (officialId || federationId) throw new ApiError(422, "invalid_link", "An administrator account has no official and no federation");
+  if (role === "league") {
+    if (!leagueId) throw new ApiError(422, "league_required", "A league account must be linked to a league");
+    if (officialId) throw new ApiError(422, "invalid_link", "A league account cannot be linked to an official");
+    const l = await db.prepare("SELECT id, country_code FROM leagues WHERE id = ? AND status = 'active'").bind(leagueId).first<{ id: string; country_code: string }>();
+    if (!l) throw new ApiError(422, "unknown_league", "That league does not exist or is archived");
+    return { country: l.country_code };
+  }
+  if (officialId || federationId || leagueId) throw new ApiError(422, "invalid_link", "An administrator account has no official, federation, or league");
   return { country: null };
 }
 
@@ -153,34 +162,52 @@ users.post("/", async (c) => {
   const body = await readJson(c, createSchema);
   const officialId = body.officialId ?? null;
   const federationId = body.federationId ?? null;
+  const leagueId = body.leagueId ?? null;
 
   if (!isAdmin(actor)) {
-    if (body.role !== "referee") throw forbidden("A federation can only create referee accounts");
-    if (!officialId) throw new ApiError(422, "official_required", "A referee account must be linked to an official");
-    // an official of another country does not exist as far as this seat is concerned
-    const o = await db.prepare("SELECT country_code FROM officials WHERE id = ?").bind(officialId).first<{ country_code: string }>();
-    if (!o || !inCountry(actor, o.country_code)) throw notFound("Official");
+    if (body.role === "referee") {
+      if (!officialId) throw new ApiError(422, "official_required", "A referee account must be linked to an official");
+      // an official of another country does not exist as far as this seat is concerned
+      const o = await db.prepare("SELECT country_code FROM officials WHERE id = ?").bind(officialId).first<{ country_code: string }>();
+      if (!o || !inCountry(actor, o.country_code)) throw notFound("Official");
+    } else if (body.role === "league") {
+      if (!leagueId) throw new ApiError(422, "league_required", "A league account must be linked to a league");
+      const l = await db.prepare("SELECT country_code FROM leagues WHERE id = ?").bind(leagueId).first<{ country_code: string }>();
+      if (!l || !inCountry(actor, l.country_code)) throw notFound("League");
+    } else {
+      throw forbidden("A federation can only create referee or league accounts");
+    }
   }
-  const { country } = await resolveLinks(db, body.role, officialId, federationId);
+  const { country } = await resolveLinks(db, body.role, officialId, federationId, leagueId);
   if (officialId) await assertOfficialFree(db, officialId);
 
   const id = uuid();
   const email = body.email.toLowerCase();
-  try {
-    await db.batch([
+  const stmts: D1PreparedStatement[] = [
+    db
+      // the password was chosen by the creator: its holder must replace it at first sign-in
+      .prepare("INSERT INTO users (id, email, full_name, role, official_id, federation_id, preferred_language, country, password_hash, must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)")
+      .bind(id, email, body.name, body.role, officialId, federationId, body.locale, country, await hashPassword(body.password)),
+    auditStmt(db, actor, {
+      action: "user.create",
+      entity: "user",
+      entityId: id,
+      after: { email, role: body.role, officialId, federationId, leagueId },
+      countryCode: country,
+      ip: c.get("ip"),
+    }),
+  ];
+  if (body.role === "league" && leagueId && country) {
+    stmts.push(
       db
-        // the password was chosen by the creator: its holder must replace it at first sign-in
-        .prepare("INSERT INTO users (id, email, name, role, official_id, federation_id, locale, password_hash, must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)")
-        .bind(id, email, body.name, body.role, officialId, federationId, body.locale, await hashPassword(body.password)),
-      auditStmt(db, actor, {
-        action: "user.create",
-        entity: "user",
-        entityId: id,
-        after: { email, role: body.role, officialId, federationId },
-        countryCode: country,
-        ip: c.get("ip"),
-      }),
-    ]);
+        .prepare(
+          "INSERT INTO user_memberships (id, user_id, org_type, org_id, country_code, template, granted_by) VALUES (?, ?, 'league', ?, ?, ?, ?)",
+        )
+        .bind(uuid(), id, leagueId, country, body.template ?? "league_admin", actor.id),
+    );
+  }
+  try {
+    await db.batch(stmts);
   } catch (err) {
     if (String(err).includes("users.email")) throw new ApiError(409, "email_taken", "An account with this e-mail already exists");
     throw err;
@@ -201,7 +228,7 @@ const patchSchema = z
 
 /** Rolls the whole batch back (and so refuses the change) if it would leave the platform without an active admin. */
 const lastAdminGuard = (db: D1Database) =>
-  db.prepare("SELECT CASE WHEN (SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1) = 0 THEN json('last_admin') ELSE 1 END");
+  db.prepare("SELECT CASE WHEN (SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1) = 0 THEN json('last_admin') ELSE 1 END");
 
 const isLastAdminError = (err: unknown) => /malformed JSON/i.test(String(err));
 
@@ -239,10 +266,10 @@ users.patch("/:id", async (c) => {
 
   const sets: string[] = [];
   const args: (string | number | null)[] = [];
-  if (body.name !== undefined) (sets.push("name = ?"), args.push(body.name));
-  if (body.locale !== undefined) (sets.push("locale = ?"), args.push(body.locale));
-  if (body.active !== undefined) (sets.push("active = ?"), args.push(body.active ? 1 : 0));
-  if (identityChanged) sets.push("role = ?", "official_id = ?", "federation_id = ?"), args.push(role, officialId, federationId);
+  if (body.name !== undefined) (sets.push("full_name = ?"), args.push(body.name));
+  if (body.locale !== undefined) (sets.push("preferred_language = ?"), args.push(body.locale));
+  if (body.active !== undefined) (sets.push("is_active = ?"), args.push(body.active ? 1 : 0));
+  if (identityChanged) sets.push("role = ?", "official_id = ?", "federation_id = ?", "country = ?"), args.push(role, officialId, federationId, country);
   if (sets.length === 0) return c.json({ user: before });
   // Whether someone may sign in, and who they are, changes at once: their sessions end.
   if (identityChanged || (body.active !== undefined && body.active !== before.active)) sets.push("token_version = token_version + 1");

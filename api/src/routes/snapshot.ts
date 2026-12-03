@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { ApiError, chunk, marks, parseQuery, today } from "../lib/http";
-import { countryFilter } from "../lib/access";
-import { requireRole, currentUser } from "../middleware/auth";
+import { countryFilter, isLeague } from "../lib/access";
+import { rateLimit } from "../lib/rate-limit";
+import { currentUser, staffOrLeague } from "../middleware/auth";
 import { addDays, loadFixtures } from "../domain/engine-ctx";
 import { json, mediaUrl, toAssistant, toReferee, type OfficialRow } from "../domain/mappers";
 import { MATCH_SQL, toDecision, toMatch, type DecisionRow, type MatchRow } from "../domain/matches";
@@ -49,7 +50,7 @@ function percentages(counts: number[]): number[] {
  * Everything the staff screens read, in one request. A federation seat receives only its own country's data:
  * every list below is filtered in SQL by the caller's country, never fetched whole and trimmed afterwards.
  */
-snapshot.get("/", requireRole("admin", "federation"), async (c) => {
+snapshot.get("/", staffOrLeague, rateLimit("snapshot", 60), async (c) => {
   const user = currentUser(c);
   const q = parseQuery(c, z.object({ from: DAY.optional(), to: DAY.optional() }));
   const t = today();
@@ -59,15 +60,29 @@ snapshot.get("/", requireRole("admin", "federation"), async (c) => {
   if (Date.parse(to) - Date.parse(from) > MAX_RANGE_DAYS * 86_400_000) throw new ApiError(422, "range_too_long", `Ask for at most ${MAX_RANGE_DAYS} days at a time`);
   const db = c.env.DB;
 
-  const byCountry = (column: string) => countryFilter(user, column);
+  const league = isLeague(user);
+  const byCountry = (column: string) =>
+    league && user.country ? { sql: `${column} = ?`, params: [user.country] } : countryFilter(user, column);
+  const byDelegatedComp = (compIdCol: string) =>
+    league && user.leagueId
+      ? {
+          sql: `${compIdCol} IN (SELECT competition_id FROM competition_delegations WHERE league_id = ? AND status = 'active')`,
+          params: [user.leagueId],
+        }
+      : null;
+
   const cCountry = byCountry("c.code");
   const teamCountry = byCountry("country");
-  const compCountry = byCountry("country_code");
+  const compCountry = byDelegatedComp("id") ?? byCountry("country");
   const offCountry = byCountry("o.country_code");
-  const matchCountry = byCountry("c.country_code"); // the competition's country
-  const fedId = user.role === "federation" ? user.federationId : null;
-  const courseScope = fedId ? { sql: "(federation_id IS NULL OR federation_id = ?)", params: [fedId] } : { sql: "1 = 1", params: [] as string[] };
-  const trendCountry = user.role === "federation" ? (user.country ?? "") : "";
+  const matchCountry = byDelegatedComp("c.id") ?? byCountry("c.country"); // the competition's country or delegated league competition
+  const fedId = !league && user.role === "federation" ? user.federationId : null;
+  const courseScope = fedId
+    ? { sql: "(federation_id IS NULL OR federation_id = ?)", params: [fedId] }
+    : league && user.country
+      ? { sql: "federation_id IN (SELECT id FROM federations WHERE country = ?)", params: [user.country] }
+      : { sql: "1 = 1", params: [] as string[] };
+  const trendCountry = user.country ?? "";
   const activityCountry = byCountry("cc");
 
   const [countries, clubs, competitions, officials, matches, breakdown, assessments, licences, fitness, courses, enrolments, dossiers, criteria, availability, trend, activity, criterionMarks, reportCounts] =
@@ -80,7 +95,7 @@ snapshot.get("/", requireRole("admin", "federation"), async (c) => {
         .bind(...cCountry.params),
       db.prepare(`SELECT country, name FROM teams WHERE kind = 'club' AND ${teamCountry.sql} ORDER BY name COLLATE NOCASE`).bind(...teamCountry.params),
       db.prepare(`${COMPETITION_SQL} WHERE ${compCountry.sql} ORDER BY id`).bind(...compCountry.params),
-      db.prepare(`SELECT o.* FROM officials o WHERE o.status <> 'retired' AND ${offCountry.sql} ORDER BY o.name`).bind(...offCountry.params),
+      db.prepare(`SELECT o.* FROM officials o WHERE o.status <> 'retired' AND ${offCountry.sql} ORDER BY o.full_name`).bind(...offCountry.params),
       db
         .prepare(`${MATCH_SQL} WHERE ${matchCountry.sql} ORDER BY m.match_date DESC, m.id LIMIT ${MATCH_LIMIT}`)
         .bind(...matchCountry.params),
@@ -233,7 +248,7 @@ snapshot.get("/", requireRole("admin", "federation"), async (c) => {
       capital: r.capital,
       timezone: r.timezone,
       currency: r.currency,
-      active: r.active === 1,
+      active: r.is_active === 1,
       syncSource: r.sync_source,
       // derived from the rows themselves (domain/freshness.ts), not from a stored status
       syncHealth: freshness(lastActivity.get(r.code as string)).health,
@@ -242,8 +257,8 @@ snapshot.get("/", requireRole("admin", "federation"), async (c) => {
       clubs: clubsByCountry.get(r.code as string) ?? [],
     })),
     competitions: (competitions.results as unknown as CompetitionRow[]).map(competitionDto),
-    referees: people.filter((p) => p.kind === "referee").map(toReferee),
-    assistants: people.filter((p) => p.kind === "assistant").map(toAssistant),
+    referees: people.filter((p) => p.official_type === "referee").map(toReferee),
+    assistants: people.filter((p) => p.official_type === "assistant").map(toAssistant),
     fixtures: fixtureList.map(fixtureDto),
     matches: matchRows.map((m) => toMatch(m, decisionsByMatch.get(m.id) ?? [], { withHeat: true })),
     assessments: assessmentRows.map((a) => ({

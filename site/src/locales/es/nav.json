@@ -32,5 +32,8 @@
   "discipline": "Disciplina",
   "adminCompetitions": "Competiciones",
   "analytics": "Cuadros de mando",
-  "adminGrid": "Tabla de evaluación"
+  "adminGrid": "Tabla de evaluación",
+  "adminLeagues": "Ligas",
+  "adminDelegations": "Delegaciones",
+  "adminPermissions": "Permisos"
 }

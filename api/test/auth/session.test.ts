@@ -14,7 +14,7 @@ describe("sessions", () => {
     const id = await addUser(email, "admin");
     const session = await login(email);
     expect((await api("GET", "/api/v1/auth/me", { session })).status).toBe(200);
-    await sql("UPDATE users SET active = 0 WHERE id = ?", id).run();
+    await sql("UPDATE users SET is_active = 0 WHERE id = ?", id).run();
     expect((await api("GET", "/api/v1/auth/me", { session })).status).toBe(401);
   });
 
