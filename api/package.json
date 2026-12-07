@@ -21,17 +21,17 @@
     "user:demo": "tsx scripts/demo-accounts.ts"
   },
   "dependencies": {
-    "hono": "^4.13.13",
-    "zod": "^4.6.6"
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.4.0",
-    "@cloudflare/workers-types": "^5.20261012.1",
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@types/node": "^22.20.5",
     "flag-icons": "^7.6.0",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.0",
-    "wrangler": "^4.149.0"
+    "wrangler": "^4.171.0"
   }
 }
