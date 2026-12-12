@@ -573,7 +573,7 @@ function CompleteDialog({ course, onClose, onDone }: { course: CourseRow; onClos
               <label className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm text-chalk hover:bg-ink-3">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-red-600"
+                  className="h-4 w-4 accent-green-700 dark:accent-green-600"
                   checked={ids.has(id)}
                   onChange={() =>
                     setIds((s) => {

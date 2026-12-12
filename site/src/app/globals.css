@@ -62,7 +62,7 @@
 }
 
 html.dark {
-  --ink-0: #02060d; /* Dark canvas (ScoutIQ --bg-primary) */
+  --ink-0: #060a13; /* Dark canvas (ScoutIQ --bg-primary) */
   --ink-1: #0f172a; /* Dark rail */
   --ink-2: #1e293b; /* Card surface (ScoutIQ --bg-secondary) */
   --ink-3: #1e293b;
@@ -163,20 +163,40 @@ body {
   --bd-red: rgba(21, 128, 61, 0.08);
   --bd-gold: rgba(184, 138, 13, 0.09);
   --bd-pitch: rgba(22, 163, 74, 0.1);
-  --bd-grid: rgba(15, 31, 23, 0.045);
+  --bd-grid: rgba(15, 31, 23, 0.07);
 }
 html.dark {
   --bd-base: linear-gradient(180deg, #02060d 0%, #020617 40%, #061018 100%);
   --bd-red: rgba(34, 197, 94, 0.14);
   --bd-gold: rgba(184, 138, 13, 0.05);
   --bd-pitch: rgba(34, 197, 94, 0.08);
-  --bd-grid: rgba(148, 163, 184, 0.045);
+  --bd-grid: rgba(148, 163, 184, 0.08);
 }
 
-/* ScoutIQ flat neutral surface backdrop (no glowing radial blobs or grid). */
-html::before,
+/* The page backdrop: a fine grid on the flat canvas, drawn once on a fixed layer behind
+   everything so every screen shares it and it never repaints on scroll. Colour comes from
+   --bd-grid only; surfaces above stay solid, so contrast is the same as on a flat page. */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--bd-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bd-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
 html::after {
   content: none;
+}
+/* Dark canvas as in ScoutIQ: slate lifting at the top edge over a near-black gradient. */
+html.dark {
+  background-image:
+    radial-gradient(ellipse 100% 45% at 50% 0%, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.3) 55%, transparent 80%),
+    linear-gradient(180deg, #050810 0%, #060a13 40%, #07101a 100%);
+  background-attachment: fixed;
+  background-size: cover;
 }
 @media print {
   html::before,

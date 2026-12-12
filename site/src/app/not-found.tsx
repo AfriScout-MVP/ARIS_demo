@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MarkTile } from "@/components/icons/Mark";
+import { buttonClass } from "@/components/ui";
 import { useT } from "@/lib/i18n/LocaleProvider";
 
 /** A 404 that reads as part of the product: the pitch diagonal, one line, one way out. */
@@ -16,7 +17,7 @@ export default function NotFound() {
         <p className="mt-2 text-chalk-dim">{t("common.lostBody")}</p>
         <Link
           href="/"
-          className="mt-6 inline-flex min-h-10 items-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(185,28,28,0.8)] transition-colors hover:bg-red-700"
+          className={buttonClass({ variant: "primary", className: "mt-6" })}
         >
           {t("common.lostHome")}
         </Link>

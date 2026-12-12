@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlarmClock, Banknote, Plus } from "@/components/icons/glyphs";
-import { Badge, Board, Button, Card, EmptyState, Td, Th } from "@/components/ui";
+import { Badge, Board, Button, chipClass, Card, EmptyState, Td, Th } from "@/components/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Dialog } from "@/components/admin/Dialog";
 import { FormError, TextAreaField, TextField } from "@/components/admin/fields";
@@ -63,10 +63,7 @@ export function AdvancesTab() {
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-                view === v ? "border-red-600 bg-red-600 text-white" : "border-field bg-ink-2 text-chalk-dim hover:text-chalk",
-              )}
+              className={chipClass({ active: view === v })}
             >
               {v === "all" ? t("finance.views.all") : t(advanceStatusKey(v))}
               <span className={cn("tnum rounded-full px-1.5 text-xs", view === v ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{count(v)}</span>

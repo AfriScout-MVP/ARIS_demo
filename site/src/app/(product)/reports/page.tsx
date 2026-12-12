@@ -27,7 +27,7 @@ import { describeError } from "@/lib/admin/errors";
 import { useDataset } from "@/lib/dataset/DatasetProvider";
 import { useToast } from "@/lib/toast/ToastProvider";
 import { PageHeading } from "@/components/layout/PageHeading";
-import { Badge, Board, Button, Card, CardHeader, EmptyState, Segmented, Select, Th, Td } from "@/components/ui";
+import { Badge, Board, Button, chipClass, Card, CardHeader, EmptyState, Segmented, Select, Th, Td } from "@/components/ui";
 import { CrewStrip } from "@/components/officiating/CrewStrip";
 import { Mark } from "@/components/icons/Mark";
 import { CountryFlag } from "@/components/ui/CountryFlag";
@@ -291,12 +291,7 @@ export default function ReportsPage() {
                       key={entry.id}
                       onClick={() => toggle(recipients, setRecipients, entry.id)}
                       aria-pressed={on}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors max-sm:min-h-10",
-                        on
-                          ? "border-red-600 bg-red-600 text-white"
-                          : "border-line bg-ink-1 text-chalk-dim hover:border-line-strong hover:text-chalk",
-                      )}
+                      className={chipClass({ active: on, pill: false, className: "shrink-0" })}
                     >
                       <Icon size={12} />
                       {t(entry.labelKey)}

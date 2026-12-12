@@ -208,6 +208,19 @@ export function Dot({ tone = "neutral", pulse = false }: { tone?: Tone; pulse?: 
  * Controls
  * ------------------------------------------------------------------ */
 
+/** The one "selected / primary" fill, shared by buttons, tabs and filter chips. */
+export const PRIMARY_FILL = "bg-green-700 text-white dark:bg-green-600";
+
+/** A filter chip or pill toggle; `active` wears the primary fill. */
+export function chipClass({ active, pill = true, className }: { active: boolean; pill?: boolean; className?: string }) {
+  return cn(
+    "inline-flex min-h-9 items-center gap-1.5 border px-3 text-sm font-medium transition-colors max-sm:min-h-10",
+    pill ? "rounded-full" : "rounded-lg",
+    active ? cn("border-transparent", PRIMARY_FILL) : "border-field bg-ink-2 text-chalk-dim hover:border-line-strong hover:text-chalk",
+    className,
+  );
+}
+
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md";
@@ -252,7 +265,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             "min-h-9 shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            value === option.value ? "bg-green-700 text-white dark:bg-green-600" : "text-chalk-faint hover:text-chalk",
+            value === option.value ? PRIMARY_FILL : "text-chalk-faint hover:text-chalk",
           )}
         >
           {option.label}
@@ -480,7 +493,7 @@ export function Avatar({
         shape,
         "font-semibold",
         tone === "chalk"
-          ? "bg-red-600 text-white"
+          ? PRIMARY_FILL
           : "border border-line bg-ink-3 text-chalk-dim",
         className,
       )}

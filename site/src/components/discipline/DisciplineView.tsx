@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, CalendarDays, ClipboardList, Plus, ShieldAlert, ShieldCheck } from "@/components/icons/glyphs";
-import { Badge, Board, Button, Card, EmptyState, Segmented, Td, Th } from "@/components/ui";
+import { Badge, Board, Button, buttonClass, chipClass, Card, EmptyState, Segmented, Td, Th } from "@/components/ui";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { ErrorState, ListSkeleton, ResultsLive } from "@/components/admin/states";
 import { SearchBox } from "@/components/admin/Toolbar";
@@ -122,7 +122,7 @@ export function DisciplineView() {
             </ul>
           </div>
           <span className="flex gap-2">
-            <Link href="/calendar" className="inline-flex min-h-9 items-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700">
+            <Link href="/calendar" className={buttonClass({ variant: "primary", size: "sm" })}>
               {t("discipline.decide.toCalendar")}
             </Link>
             <Button size="sm" variant="ghost" onClick={() => setAffected(null)}>
@@ -147,10 +147,7 @@ export function DisciplineView() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => (tab === "incidents" ? setIncidentView(v as IncidentView) : setCaseView(v as CaseView))}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-                  active ? "border-red-600 bg-red-600 text-white" : "border-field bg-ink-2 text-chalk-dim hover:text-chalk",
-                )}
+                className={chipClass({ active: active })}
               >
                 {viewLabel(v)}
                 <span className={cn("tnum rounded-full px-1.5 text-xs", active ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{count}</span>

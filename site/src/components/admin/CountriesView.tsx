@@ -110,7 +110,7 @@ export function CountriesView() {
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} placeholder={t("admin.countries.searchPlaceholder")} label={t("admin.countries.search")} />
         <label className="inline-flex min-h-10 items-center gap-2 text-sm text-chalk-dim">
-          <input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} className="h-4 w-4 accent-red-600" />
+          <input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} className="h-4 w-4 accent-green-700 dark:accent-green-600" />
           {t("admin.countries.showInactive")}
         </label>
       </div>

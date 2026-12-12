@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useFormatters, useLocale, useT } from "@/lib/i18n/LocaleProvider";
 import { useScope } from "@/lib/scope/ScopeProvider";
 import { PageHeading } from "@/components/layout/PageHeading";
-import { Badge, Board, Button, Card, CardHeader, EmptyState, Meter, type Tone } from "@/components/ui";
+import { Badge, Board, Button, chipClass, Card, CardHeader, EmptyState, Meter, type Tone } from "@/components/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DecisionDialog } from "@/components/matches/DecisionDialog";
 import { TaggerMatchReview } from "@/components/matches/TaggerMatchReview";
@@ -125,12 +125,7 @@ function StaffMatchReview() {
                   setMatchId(m.id);
                   setDecisionId(null);
                 }}
-                className={cn(
-                  "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors max-sm:min-h-10",
-                  m.id === match.id
-                    ? "border-red-600 bg-red-600 text-white"
-                    : "border-line bg-ink-1 text-chalk-dim hover:border-line-strong hover:text-chalk",
-                )}
+                className={chipClass({ active: m.id === match.id, pill: false, className: "shrink-0" })}
               >
                 <CountryFlag code={m.countryCode} /> {m.home} — {m.away}
               </button>

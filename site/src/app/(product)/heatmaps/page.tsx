@@ -6,7 +6,7 @@ import { Compass, Gauge, Map, Pencil, Route, Ruler, Video, Zap } from "@/compone
 import { cn } from "@/lib/utils";
 import { useFormatters, useT } from "@/lib/i18n/LocaleProvider";
 import { PageHeading } from "@/components/layout/PageHeading";
-import { Badge, Board, Button, Card, CardHeader, EmptyState, Meter } from "@/components/ui";
+import { Badge, Board, Button, chipClass, Card, CardHeader, EmptyState, Meter } from "@/components/ui";
 import { DiagonalCorridor, HeatField, Pitch, corridorY, heatLegend } from "@/components/pitch/Pitch";
 import { axisProps, barCursor, chartColors, tooltipStyle } from "@/components/charts/theme";
 import { CountryFlag } from "@/components/ui/CountryFlag";
@@ -114,12 +114,7 @@ export default function PositioningPage() {
               <button
                 key={m.id}
                 onClick={() => setMatchId(m.id)}
-                className={cn(
-                  "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors max-sm:min-h-10",
-                  m.id === match.id
-                    ? "border-red-600 bg-red-600 text-white"
-                    : "border-line bg-ink-1 text-chalk-dim hover:border-line-strong hover:text-chalk",
-                )}
+                className={chipClass({ active: m.id === match.id, pill: false, className: "shrink-0" })}
               >
                 <CountryFlag code={m.countryCode} /> {m.home}, {m.away}
               </button>

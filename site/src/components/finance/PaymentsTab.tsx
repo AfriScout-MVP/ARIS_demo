@@ -13,7 +13,7 @@ import {
   Wand2,
   X,
 } from "@/components/icons/glyphs";
-import { Badge, Board, Button, Card, CardHeader, EmptyState, Td, Th } from "@/components/ui";
+import { Badge, Board, Button, chipClass, Card, CardHeader, EmptyState, Td, Th } from "@/components/ui";
 import { TextField } from "@/components/admin/fields";
 import { ErrorState, ListSkeleton, ResultsLive, Skeleton } from "@/components/admin/states";
 import { SearchBox } from "@/components/admin/Toolbar";
@@ -312,10 +312,7 @@ export function PaymentsTab({ initialView, onOpenScales }: { initialView?: Payme
                 type="button"
                 aria-pressed={filter.view === v}
                 onClick={() => setFilter((f) => ({ ...f, view: v }))}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-                  filter.view === v ? "border-red-600 bg-red-600 text-white" : "border-field bg-ink-2 text-chalk-dim hover:text-chalk",
-                )}
+                className={chipClass({ active: filter.view === v })}
               >
                 {v === "open" || v === "all" ? t(`finance.views.${v}`) : t(paymentStatusKey(v))}
                 <span className={cn("tnum rounded-full px-1.5 text-xs", filter.view === v ? "bg-black/35 text-white" : "bg-ink-3 text-chalk-faint")}>{counts[v]}</span>
@@ -372,7 +369,7 @@ export function PaymentsTab({ initialView, onOpenScales }: { initialView?: Payme
               <li key={p.id}>
                 <Card className="p-4 sm:p-4">
                   <div className="flex items-start gap-3">
-                    <input type="checkbox" className="mt-1 h-6 w-6 accent-red-600 lg:h-4 lg:w-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t("finance.bulk.selectRow", { name: p.officialName })} />
+                    <input type="checkbox" className="mt-1 h-6 w-6 accent-green-700 dark:accent-green-600 lg:h-4 lg:w-4" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={t("finance.bulk.selectRow", { name: p.officialName })} />
                     <button type="button" onClick={() => setOpenId(p.id)} className="min-w-0 flex-1 text-start">
                       <span className="flex items-start justify-between gap-2">
                         <span className="min-w-0">
@@ -400,7 +397,7 @@ export function PaymentsTab({ initialView, onOpenScales }: { initialView?: Payme
                 <thead>
                   <tr className="border-b border-line">
                     <Th className="w-10">
-                      <input type="checkbox" className="h-6 w-6 accent-red-600 lg:h-4 lg:w-4" checked={allPicked} onChange={toggleAll} aria-label={t("finance.bulk.selectAll")} />
+                      <input type="checkbox" className="h-6 w-6 accent-green-700 dark:accent-green-600 lg:h-4 lg:w-4" checked={allPicked} onChange={toggleAll} aria-label={t("finance.bulk.selectAll")} />
                     </Th>
                     <Th>{t("finance.fields.date")}</Th>
                     <Th>{t("finance.fields.match")}</Th>
@@ -420,7 +417,7 @@ export function PaymentsTab({ initialView, onOpenScales }: { initialView?: Payme
                       <Td>
                         <input
                           type="checkbox"
-                          className="h-6 w-6 accent-red-600 lg:h-4 lg:w-4"
+                          className="h-6 w-6 accent-green-700 dark:accent-green-600 lg:h-4 lg:w-4"
                           checked={selected.has(p.id)}
                           onClick={(e) => e.stopPropagation()}
                           onChange={() => toggle(p.id)}
