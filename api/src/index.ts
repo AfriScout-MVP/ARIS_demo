@@ -28,6 +28,7 @@ import { snapshot } from "./routes/snapshot";
 import { me } from "./routes/me";
 import { partnerships } from "./routes/partnerships";
 import { publicApi } from "./routes/public";
+import { interop } from "./routes/interop";
 import { officiating } from "./routes/officiating";
 import { leagues } from "./routes/leagues";
 import { delegations } from "./routes/delegations";
@@ -54,6 +55,8 @@ v1.route("/auth", auth);
 v1.route("/media", media);
 // What the signed-out landing page shows: countries and headline counts, nothing personal.
 v1.route("/public", publicApi);
+// Service-to-service read API for NAFCORA: its own bearer token, never a user session (see routes/interop.ts).
+v1.route("/interop", interop);
 
 // Everything below needs a signed-in user — one whose password is their own (a staff-set password must be changed
 // first, through /auth/change-password, which stays reachable above).

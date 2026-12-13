@@ -40,7 +40,9 @@
 
   // PUBLIC_ORIGIN: the site's address for links in e-mails (password reset); empty = the request's own origin.
   // MAIL_FROM: sender for e-mail sent through Resend (RESEND_API_KEY secret), e.g. "ARIS <no-reply@your-domain>".
-  "vars": { "ENVIRONMENT": "production", "PUBLIC_ORIGIN": "", "MAIL_FROM": "" },
+  // INTEROP_NAFCORA_COUNTRIES: the countries the NAFCORA service token may read (ISO alpha-3, comma-separated). The token itself is the
+  // INTEROP_NAFCORA_TOKEN secret; without both, /api/v1/interop answers 401 to everyone.
+  "vars": { "ENVIRONMENT": "production", "PUBLIC_ORIGIN": "", "MAIL_FROM": "", "INTEROP_NAFCORA_COUNTRIES": "CIV" },
   "observability": { "enabled": true }
 
   // Secrets (never in this file): JWT_SECRET, and optionally RESEND_API_KEY, MAIL_WEBHOOK_URL / MAIL_WEBHOOK_TOKEN.

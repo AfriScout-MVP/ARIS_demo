@@ -11,7 +11,7 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.test.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations, JWT_SECRET: "test-secret-test-secret-test-secret-0123" } },
+        miniflare: { bindings: { TEST_MIGRATIONS: migrations, JWT_SECRET: "test-secret-test-secret-test-secret-0123", INTEROP_NAFCORA_TOKEN: "interop-test-token-0123456789", INTEROP_NAFCORA_COUNTRIES: "IOA, IOB" } },
       }),
     ],
     resolve: { alias: { "@core": path.join(__dirname, "../site/src/lib/core") } },

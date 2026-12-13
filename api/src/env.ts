@@ -17,6 +17,10 @@ export interface Env {
   RESEND_API_KEY?: string;
   /** Sender for e-mail sent through Resend, e.g. "ARIS <no-reply@example.org>" (a var in wrangler.jsonc). */
   MAIL_FROM?: string;
+  /** Secret: bearer token of the NAFCORA read-only service API (routes/interop.ts). Unset = the API is closed. */
+  INTEROP_NAFCORA_TOKEN?: string;
+  /** Comma-separated ISO alpha-3 countries that token may read, e.g. "CIV". Unset = none. */
+  INTEROP_NAFCORA_COUNTRIES?: string;
   /** The site's public origin, for links in e-mails (password reset). Falls back to the request's origin. */
   PUBLIC_ORIGIN?: string;
 }
