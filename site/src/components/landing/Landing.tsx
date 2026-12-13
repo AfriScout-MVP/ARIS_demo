@@ -28,6 +28,7 @@ import {
   Banknote,
   type IconType,
 } from "@/components/icons/glyphs";
+import { buttonClass } from "@/components/ui";
 import { Mark, MarkTile } from "@/components/icons/Mark";
 import { LoginForm } from "@/components/auth/LoginScreen";
 import { LocaleToggle } from "@/components/layout/LocaleToggle";
@@ -145,11 +146,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
             <LocaleToggle />
           </div>
           <ThemeButton />
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="ml-1 hidden h-10 items-center gap-1.5 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white shadow-[0_6px_14px_-8px_rgba(185,28,28,0.8)] transition-colors hover:bg-green-800 sm:inline-flex"
-          >
+          <button type="button" onClick={onSignIn} className={buttonClass({ variant: "primary", className: "ml-1 hidden sm:inline-flex" })}>
             {t("landing.nav.signIn")}
           </button>
           <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={t("landing.nav.menu")} className="grid h-10 w-10 place-items-center rounded-lg text-chalk-dim md:hidden">
@@ -191,7 +188,7 @@ function Header({ onSignIn }: { onSignIn: () => void }) {
                   setMenu(false);
                   onSignIn();
                 }}
-                className="h-11 flex-1 rounded-lg bg-green-700 text-sm font-semibold text-white"
+                className={buttonClass({ variant: "primary", className: "flex-1" })}
               >
                 {t("landing.nav.signIn")}
               </button>
@@ -241,7 +238,7 @@ function Hero({ onSignIn }: { onSignIn: () => void }) {
               <button
                 type="button"
                 onClick={onSignIn}
-                className="group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-xl bg-green-700 px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(21,128,61,0.7)] transition-colors hover:bg-green-800"
+                className={buttonClass({ variant: "primary", className: "group relative h-12 overflow-hidden rounded-xl px-6" })}
               >
                 <span aria-hidden className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {t("landing.hero.primary")}
