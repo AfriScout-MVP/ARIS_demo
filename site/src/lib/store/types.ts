@@ -83,6 +83,8 @@ export interface Referee {
   countryCode: string;
   city: string;
   level: RefereeLevel;
+  /** From the register; null when it was never recorded. */
+  gender?: "male" | "female" | null;
   age: number;
   yearsActive: number;
   status: RefereeStatus;

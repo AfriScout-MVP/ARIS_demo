@@ -89,7 +89,7 @@ export default function CopilotPage() {
           {turns.map((turn) => (
             <div key={turn.id} className="space-y-3 rise">
               <div className="flex justify-end">
-                <p className="max-w-[90%] rounded-[10px] rounded-br-sm bg-green-700 px-3 py-2 text-sm text-white dark:bg-green-600">
+                <p className="max-w-[90%] rounded-[10px] rounded-br-sm bg-green-700 px-3 py-2 text-sm text-white">
                   {turn.question}
                 </p>
               </div>

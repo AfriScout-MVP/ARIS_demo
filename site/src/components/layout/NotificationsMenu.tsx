@@ -35,7 +35,7 @@ export function NotificationsMenu() {
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-green-700 px-1.5 text-[10px] font-bold text-white dark:bg-green-600">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-green-700 px-1.5 text-[10px] font-bold text-white">
             {unread}
           </span>
         )}

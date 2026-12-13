@@ -18,7 +18,7 @@ const file = (over: Partial<OfficialFile> = {}): OfficialFile => ({
   id: "o1", kind: "referee", name: "Aïssatou Ndiaye", initials: "AN", photoUrl: null, countryCode: "SEN", city: "Dakar",
   level: "National D1", status: "active", yearsActive: 6, varQualified: false, bio: { fr: "Bio", en: "Bio" }, region: null,
   league: "Ligue 1", nationality: "Sénégalaise", disciplines: ["football"], interventionZones: ["SEN"], hasPhoto: false,
-  matricule: "ARIS-SEN-R0001", licenceNo: null, birthDate: "1990-04-02", email: "a@fsf.sn", phone: null, updatedAt: "2026-10-01T00:00:00Z",
+  matricule: "ARIS-SEN-R0001", licenceNo: null, birthDate: "1990-04-02", gender: "female", email: "a@fsf.sn", phone: null, updatedAt: "2026-10-01T00:00:00Z",
   ...over,
 });
 const doc = (over: Partial<OfficialDocument> = {}): OfficialDocument => ({

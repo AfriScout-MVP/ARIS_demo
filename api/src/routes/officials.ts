@@ -34,6 +34,7 @@ const listQuery = z.object({
   kind: z.enum(["referee", "assistant"]).optional(),
   country: z.string().length(3).optional(),
   status: z.string().max(20).optional(),
+  gender: z.enum(["male", "female"]).optional(),
   q: z.string().max(80).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(200),
   offset: z.coerce.number().int().min(0).default(0),
@@ -49,6 +50,7 @@ officials.get("/", staffOrLeague, async (c) => {
   if (q.kind) (where.push("official_type = ?"), args.push(q.kind));
   if (q.country) (where.push("country_code = ?"), args.push(q.country.toUpperCase()));
   if (q.status) (where.push("status = ?"), args.push(q.status));
+  if (q.gender) (where.push("gender = ?"), args.push(q.gender));
   if (q.q) {
     const like = `%${q.q.replace(/[\\%_]/g, "\\$&")}%`;
     where.push("(full_name LIKE ? ESCAPE '\\' OR matricule LIKE ? ESCAPE '\\')");
@@ -73,6 +75,7 @@ const createSchema = z.object({
   licenceNo: z.string().min(3).max(40).optional(),
   nationality: z.string().max(60).optional(),
   birthDate: DATE.optional(),
+  gender: z.enum(["male", "female"]).optional(),
   city: z.string().max(80).optional(),
   region: z.string().max(80).optional(),
   league: z.string().max(120).optional(),
@@ -131,6 +134,7 @@ officials.post("/", staff, async (c) => {
     try {
       await db.batch([
         insert(),
+        ...(b.gender ? [db.prepare("UPDATE officials SET gender = ? WHERE id = ?").bind(b.gender, id)] : []),
         auditStmt(db, actor, { action: "official.create", entity: "official", entityId: id, after: { name: b.name, kind: b.kind, level: b.level }, countryCode: country, ip: c.get("ip") }),
       ]);
       break;
@@ -183,6 +187,7 @@ const patchSchema = z
     licenceNo: z.string().min(3).max(40).nullable(),
     nationality: z.string().max(60).nullable(),
     birthDate: DATE.nullable(),
+    gender: z.enum(["male", "female"]).nullable(),
     city: z.string().max(80).nullable(),
     region: z.string().max(80).nullable(),
     league: z.string().max(120).nullable(),
@@ -200,7 +205,7 @@ const patchSchema = z
 const SELF_FIELDS = new Set(["email", "phone", "city", "region", "interventionZones"]);
 
 const COLS: Record<string, string> = {
-  name: "full_name", level: "grade", status: "status", licenceNo: "licence_number", nationality: "nationality", birthDate: "birth_date",
+  name: "full_name", level: "grade", status: "status", licenceNo: "licence_number", nationality: "nationality", birthDate: "birth_date", gender: "gender",
   city: "city", region: "region", league: "league", email: "email", phone: "phone", varQualified: "var_qualified", yearsActive: "years_active",
 };
 

@@ -14,6 +14,12 @@
   "openFile": "Akte öffnen",
   "allKinds": "Alle",
   "allStatuses": "Alle Status",
+  "allGenders": "Alle Geschlechter",
+  "genders": {
+    "female": "Frau",
+    "male": "Mann",
+    "unknown": "Nicht angegeben"
+  },
   "kinds": {
     "referee": "Schiedsrichter",
     "assistant": "Schiedsrichterassistent"
@@ -41,6 +47,7 @@
     "licenceNo": "Lizenznummer",
     "nationality": "Staatsangehörigkeit",
     "birthDate": "Geburtsdatum",
+    "gender": "Geschlecht",
     "city": "Stadt",
     "region": "Region",
     "league": "Liga",

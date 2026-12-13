@@ -7,6 +7,7 @@ import { fieldMessage, FormError, SelectField, Switch, TextAreaField, TextField 
 import {
   createOfficial,
   DISCIPLINES,
+  GENDERS,
   EDITABLE_STATUSES,
   OFFICIAL_LEVELS,
   updateOfficial,
@@ -164,6 +165,15 @@ export function OfficialDialog({
             <TextField label={t("officials.fields.country")} value={countryName(values.countryCode, locale)} onChange={() => {}} disabled />
           )}
           <TextField label={t("officials.fields.nationality")} value={values.nationality} onChange={(v) => set("nationality", v)} maxLength={60} />
+          <SelectField
+            label={t("officials.fields.gender")}
+            value={values.gender}
+            onChange={(v) => set("gender", v as OfficialValues["gender"])}
+            options={[
+              { value: "", label: t("officials.genders.unknown") },
+              ...GENDERS.map((g) => ({ value: g, label: t(`officials.genders.${g}`) })),
+            ]}
+          />
           <TextField label={t("officials.fields.birthDate")} type="date" value={values.birthDate} onChange={(v) => set("birthDate", v)} error={msg("birthDate")} max={today()} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

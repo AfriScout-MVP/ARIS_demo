@@ -14,6 +14,12 @@
   "openFile": "Voir la fiche",
   "allKinds": "Tous",
   "allStatuses": "Tous les statuts",
+  "allGenders": "Tous les genres",
+  "genders": {
+    "female": "Femme",
+    "male": "Homme",
+    "unknown": "Non renseigné"
+  },
   "kinds": {
     "referee": "Arbitre",
     "assistant": "Arbitre assistant"
@@ -41,6 +47,7 @@
     "licenceNo": "N° de licence",
     "nationality": "Nationalité",
     "birthDate": "Date de naissance",
+    "gender": "Genre",
     "city": "Ville",
     "region": "Région",
     "league": "Ligue",

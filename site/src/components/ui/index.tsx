@@ -209,7 +209,7 @@ export function Dot({ tone = "neutral", pulse = false }: { tone?: Tone; pulse?: 
  * ------------------------------------------------------------------ */
 
 /** The one "selected / primary" fill, shared by buttons, tabs and filter chips. */
-export const PRIMARY_FILL = "bg-green-700 text-white dark:bg-green-600";
+export const PRIMARY_FILL = "bg-green-700 text-white";
 
 /** A filter chip or pill toggle; `active` wears the primary fill. */
 export function chipClass({ active, pill = true, className }: { active: boolean; pill?: boolean; className?: string }) {
@@ -232,7 +232,7 @@ export function buttonClass({ variant = "secondary", size = "md", className }: P
     "inline-flex items-center justify-center gap-1.5 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40",
     size === "sm" ? "min-h-10 rounded-md px-3 py-1.5 text-xs sm:min-h-0" : "min-h-10 rounded-lg px-4 py-2.5 text-sm",
     // ScoutIQ primary green accent: #15803d / #16a34a in light, #16a34a in dark.
-    variant === "primary" && "bg-green-700 text-white shadow-[0_6px_14px_-8px_rgba(21,128,61,0.75)] hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500",
+    variant === "primary" && "bg-green-700 text-white shadow-[0_6px_14px_-8px_rgba(21,128,61,0.75)] hover:bg-green-800",
     variant === "secondary" && "border border-field bg-ink-2 text-chalk-dim hover:bg-ink-3 hover:text-chalk",
     variant === "ghost" && "text-chalk-dim hover:bg-green-600/10 hover:text-chalk",
     variant === "danger" && "border border-red-500/30 bg-red-500/10 text-card-red hover:bg-red-500/20",

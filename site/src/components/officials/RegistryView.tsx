@@ -8,7 +8,7 @@ import { CountryFlag } from "@/components/ui/CountryFlag";
 import { SelectField } from "@/components/admin/fields";
 import { ErrorState, ListSkeleton, ResultsLive } from "@/components/admin/states";
 import { SearchBox } from "@/components/admin/Toolbar";
-import { EDITABLE_STATUSES, listOfficials, OFFICIALS_PAGE, type OfficialFile } from "@/lib/api/officials";
+import { EDITABLE_STATUSES, GENDERS, listOfficials, OFFICIALS_PAGE, type Gender, type OfficialFile } from "@/lib/api/officials";
 import { STATUS_TONE } from "@/lib/officials/forms";
 import { useDebounced, useResource } from "@/lib/admin/hooks";
 import { useDataset } from "@/lib/dataset/DatasetProvider";
@@ -30,11 +30,12 @@ export function RegistryView() {
   const query = useDebounced(q.trim(), 300);
   const [kind, setKind] = useState<KindFilter>("all");
   const [status, setStatus] = useState("");
+  const [gender, setGender] = useState("");
   const [editing, setEditing] = useState<OfficialFile | "new" | null>(null);
 
-  const key = `officials|${country ?? ""}|${kind}|${status}|${query}`;
+  const key = `officials|${country ?? ""}|${kind}|${status}|${gender}|${query}`;
   const list = useResource(key, (signal) =>
-    listOfficials({ country, kind: kind === "all" ? undefined : kind, status: status || undefined, q: query || undefined }, signal),
+    listOfficials({ country, kind: kind === "all" ? undefined : kind, status: status || undefined, gender: (gender as Gender) || undefined, q: query || undefined }, signal),
   );
   const rows = useMemo(() => (list.data ?? []).filter((o) => matches(o.countryCode)), [list.data, matches]);
   const truncated = (list.data?.length ?? 0) >= OFFICIALS_PAGE;
@@ -65,6 +66,14 @@ export function RegistryView() {
           placeholder={t("officials.allStatuses")}
           options={[...EDITABLE_STATUSES, "suspended" as const].map((s) => ({ value: s, label: t(`officials.status.${s}`) }))}
           className="w-44"
+        />
+        <SelectField
+          label={t("officials.fields.gender")}
+          value={gender}
+          onChange={setGender}
+          placeholder={t("officials.allGenders")}
+          options={GENDERS.map((g) => ({ value: g, label: t(`officials.genders.${g}`) }))}
+          className="w-40"
         />
         <Button variant="primary" className="ms-auto" onClick={() => setEditing("new")}>
           <UserPlus size={14} />
@@ -114,6 +123,7 @@ export function RegistryView() {
                     <Th>{t("officials.fields.name")}</Th>
                     <Th>{t("officials.fields.matricule")}</Th>
                     <Th>{t("officials.fields.kind")}</Th>
+                    <Th>{t("officials.fields.gender")}</Th>
                     <Th>{t("officials.fields.country")}</Th>
                     <Th>{t("officials.fields.level")}</Th>
                     <Th>{t("officials.fields.status")}</Th>
@@ -134,6 +144,7 @@ export function RegistryView() {
                       </Td>
                       <Td className="font-mono text-xs">{o.matricule ?? "—"}</Td>
                       <Td>{t(`officials.kinds.${o.kind}`)}</Td>
+                      <Td>{o.gender ? t(`officials.genders.${o.gender}`) : "—"}</Td>
                       <Td>
                         <CountryFlag code={o.countryCode} /> {countryName(o.countryCode, locale)}
                       </Td>

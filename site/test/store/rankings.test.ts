@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applySnapshot, kpis, arpsDelta, rankingsFor, refereeById, resetStore, zoneDistribution } from "@/lib/store";
+import { applySnapshot, kpis, arpsDelta, rankingsFor, resetStore, zoneDistribution } from "@/lib/store";
 import { referee, snapshot } from "./fixtures";
 
 beforeEach(() => {

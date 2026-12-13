@@ -24,6 +24,7 @@ export function Mark({ size = 20, className }: { size?: number; className?: stri
 /** The ARIS emblem logo (`public/aris-logo.png`) with transparent background. */
 export function MarkTile({ size = 40, className }: { size?: number; className?: string }) {
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- static export: images are unoptimised, a plain <img> is what Next would emit
     <img
       src="/aris-logo.png"
       width={size}

@@ -27,7 +27,7 @@ export function MarkLoader({ size = 56, tile = true, className }: { size?: numbe
     <span className={cn("aris-loader relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }}>
       <span aria-hidden className="ld-halo absolute inset-[-35%] rounded-full" />
       <span
-        className="ld-tile relative inline-flex h-full w-full items-center justify-center bg-green-700 text-white dark:bg-green-600"
+        className="ld-tile relative inline-flex h-full w-full items-center justify-center bg-green-700 text-white"
         style={{ clipPath: "polygon(0 0, 72% 0, 100% 28%, 100% 100%, 0 100%)" }}
       >
         <span aria-hidden className="ld-sheen absolute inset-0" />

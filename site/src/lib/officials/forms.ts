@@ -8,6 +8,7 @@ import {
   type Discipline,
   type DocStatus,
   type EditableStatus,
+  type Gender,
   type OfficialDocument,
   type OfficialFile,
   type OfficialLevel,
@@ -28,6 +29,7 @@ export interface OfficialValues {
   licenceNo: string;
   nationality: string;
   birthDate: string;
+  gender: Gender | "";
   city: string;
   region: string;
   league: string;
@@ -68,6 +70,7 @@ export function emptyOfficial(countryCode = ""): OfficialValues {
     licenceNo: "",
     nationality: "",
     birthDate: "",
+    gender: "",
     city: "",
     region: "",
     league: "",
@@ -95,6 +98,7 @@ export function fromFile(f: OfficialFile): OfficialValues {
     licenceNo: f.licenceNo ?? "",
     nationality: f.nationality ?? "",
     birthDate: f.birthDate ?? "",
+    gender: f.gender ?? "",
     city: f.city ?? "",
     region: f.region ?? "",
     league: f.league ?? "",
@@ -175,6 +179,7 @@ export function toCreateBody(v: OfficialValues, opts: { admin: boolean }): Creat
     licenceNo: opt(v.licenceNo),
     nationality: opt(v.nationality),
     birthDate: opt(v.birthDate),
+    ...(v.gender ? { gender: v.gender } : {}),
     city: opt(v.city),
     region: opt(v.region),
     league: opt(v.league),
@@ -210,6 +215,7 @@ export function toPatch(v: OfficialValues, before: OfficialFile): PatchOfficialB
     const next = nul(value);
     if (next !== (old ?? null)) (p as Record<string, unknown>)[key] = next;
   }
+  if ((v.gender || null) !== before.gender) p.gender = v.gender || null;
   if (!sameList(v.disciplines, before.disciplines)) p.disciplines = v.disciplines;
   const zones = parseZones(v.zones);
   if (!sameList(zones, before.interventionZones)) p.interventionZones = zones;

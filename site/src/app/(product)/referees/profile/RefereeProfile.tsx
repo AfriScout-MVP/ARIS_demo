@@ -109,6 +109,7 @@ export function RefereeProfile({ id }: { id: string }) {
               {[
                 countryName(referee.countryCode, locale),
                 referee.city,
+                referee.gender ? t(`officials.genders.${referee.gender}`) : null,
                 referee.age > 0 ? t("referees.ageYears", { n: referee.age }) : null,
                 `${referee.yearsActive} ${t("referees.yearsActive").toLowerCase()}`,
               ]

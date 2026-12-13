@@ -45,6 +45,7 @@ export default function RefereesPage() {
   const { codes } = useScope();
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<RefereeLevel | "all">("all");
+  const [gender, setGender] = useState<"all" | "male" | "female">("all");
   const [sort, setSort] = useState<"arps" | "matches" | "trend">("arps");
   const staff = isStaff(useActor());
   const [view, setView] = useState<"performance" | "registry">("performance");
@@ -69,6 +70,7 @@ export default function RefereesPage() {
     return referees
       .filter((r) => codes.includes(r.countryCode))
       .filter((r) => level === "all" || r.level === level)
+      .filter((r) => gender === "all" || r.gender === gender)
       .filter(
         (r) =>
           !q ||
@@ -77,7 +79,7 @@ export default function RefereesPage() {
       .sort((a, b) =>
         sort === "arps" ? b.arps - a.arps : sort === "matches" ? b.matches - a.matches : b.trend - a.trend,
       );
-  }, [codes, level, query, sort, locale]);
+  }, [codes, level, gender, query, sort, locale]);
 
   const avg = rows.length ? rows.reduce((s, r) => s + r.arps, 0) / rows.length : 0;
 
@@ -140,6 +142,16 @@ export default function RefereesPage() {
               options={levels.map((l) => ({ value: l, label: l === "all" ? t("common.all") : l }))}
             />
           </div>
+
+          <Segmented
+            value={gender}
+            onChange={setGender}
+            options={[
+              { value: "all", label: t("officials.allGenders") },
+              { value: "female", label: t("officials.genders.female") },
+              { value: "male", label: t("officials.genders.male") },
+            ]}
+          />
 
           <Segmented
             className="ml-auto"

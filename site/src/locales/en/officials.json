@@ -14,6 +14,12 @@
   "openFile": "Open the file",
   "allKinds": "All",
   "allStatuses": "All statuses",
+  "allGenders": "All genders",
+  "genders": {
+    "female": "Female",
+    "male": "Male",
+    "unknown": "Not specified"
+  },
   "kinds": {
     "referee": "Referee",
     "assistant": "Assistant referee"
@@ -41,6 +47,7 @@
     "licenceNo": "Licence no.",
     "nationality": "Nationality",
     "birthDate": "Date of birth",
+    "gender": "Gender",
     "city": "City",
     "region": "Region",
     "league": "League",

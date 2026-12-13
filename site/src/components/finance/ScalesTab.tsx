@@ -166,7 +166,7 @@ function ScaleGrid({ scales, tiers, onPick, highlight }: { scales: FeeScale[]; t
   }
   return (
     <Card padded={false}>
-      <div className="scroll-x">
+      <div className="scroll-x" tabIndex={0}>
         <table className="w-full border-collapse">
           <caption className="sr-only">{t("finance.scales.grid")}</caption>
           <thead>

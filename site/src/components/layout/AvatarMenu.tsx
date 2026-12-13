@@ -40,7 +40,7 @@ export function AvatarMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={name || t("common.account")}
-        className="flex h-9 w-9 items-center justify-center rounded-[32%] bg-green-700 text-sm font-semibold text-white dark:bg-green-600"
+        className="flex h-9 w-9 items-center justify-center rounded-[32%] bg-green-700 text-sm font-semibold text-white"
       >
         {name.charAt(0).toUpperCase()}
       </button>

@@ -24,6 +24,10 @@ export type DocStatus = "pending" | "verified" | "rejected";
 export const DOC_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
 export const MAX_DOC_BYTES = 8 * 1024 * 1024;
 
+/** The register's gender values; unknown stays null, nothing is guessed. */
+export const GENDERS = ["male", "female"] as const;
+export type Gender = (typeof GENDERS)[number];
+
 export interface OfficialFile {
   id: string;
   kind: "referee" | "assistant";
@@ -40,6 +44,7 @@ export interface OfficialFile {
   region: string | null;
   league: string | null;
   nationality: string | null;
+  gender: Gender | null;
   disciplines: Discipline[];
   interventionZones: string[];
   hasPhoto: boolean;
@@ -83,6 +88,7 @@ export interface OfficialQuery {
   kind?: "referee" | "assistant";
   country?: string;
   status?: string;
+  gender?: Gender;
   q?: string;
   limit?: number;
 }
@@ -97,6 +103,7 @@ export interface CreateOfficialBody {
   licenceNo?: string;
   nationality?: string;
   birthDate?: string;
+  gender?: Gender;
   city?: string;
   region?: string;
   league?: string;
@@ -116,6 +123,7 @@ export type PatchOfficialBody = Partial<{
   licenceNo: string | null;
   nationality: string | null;
   birthDate: string | null;
+  gender: Gender | null;
   city: string | null;
   region: string | null;
   league: string | null;

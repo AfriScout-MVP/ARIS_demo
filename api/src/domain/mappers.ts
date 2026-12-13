@@ -14,6 +14,7 @@ export interface OfficialRow {
   country_code: string;
   nationality: string | null;
   birth_date: string | null;
+  gender: "male" | "female" | null;
   city: string | null;
   region: string | null;
   league: string | null;
@@ -67,6 +68,7 @@ export function toReferee(r: OfficialRow) {
     city: r.city ?? "",
     level: r.grade,
     age: ageOf(r.birth_date),
+    gender: r.gender,
     yearsActive: r.years_active,
     status: r.status,
     arps: r.arps,
@@ -91,6 +93,7 @@ export function toAssistant(r: OfficialRow) {
     countryCode: r.country_code,
     level: r.grade,
     rating: r.rmcs_avg,
+    gender: r.gender,
     photoUrl: mediaUrl(r.photo_media_id),
   };
 }
